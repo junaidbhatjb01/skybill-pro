@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 
 export const flightBookingSchema = z.object({
@@ -54,19 +55,26 @@ export const airfareTicketSchema = z.object({
 
 export type AirfareTicketFormValues = z.infer<typeof airfareTicketSchema>;
 
+export const invoiceItemSchema = z.object({
+  goodId: z.string().optional(),
+  description: z.string().min(1, 'Description is required.'),
+  quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1').default(1),
+  price: z.coerce.number().min(0, 'Price must be non-negative.'),
+  amount: z.coerce.number().min(0, 'Amount must be non-negative.'),
+});
+
 export const invoiceSchema = z.object({
   customer: z.string().min(1, 'Customer is required.'),
   invoiceDate: z.date({ required_error: 'Invoice date is required.' }),
   dueDate: z.date({ required_error: 'Due date is required.' }),
-  items: z.array(z.object({
-    description: z.string().min(1, 'Description is required.'),
-    amount: z.coerce.number().min(0, 'Amount must be non-negative.'),
-  })).min(1, 'At least one item is required.'),
+  items: z.array(invoiceItemSchema).min(1, 'At least one item is required.'),
   status: z.enum(['draft', 'sent', 'paid', 'overdue']),
   paymentMethod: z.enum(['cash', 'upi', 'bank_transfer', 'other']).optional(),
 });
 
 export type InvoiceFormValues = z.infer<typeof invoiceSchema>;
+export type InvoiceItemFormValues = z.infer<typeof invoiceItemSchema>;
+
 
 export const agencySettingsSchema = z.object({
   companyName: z.string().min(1, 'Company name is required.'),

@@ -1,15 +1,18 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { CalendarIcon, Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
+import { useEffect } from 'react';
 
 import { invoiceSchema, type InvoiceFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useInvoices } from '@/context/InvoiceContext';
+import { useGoods } from '@/context/GoodContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,21 +28,39 @@ export default function CreateInvoicePage() {
   const router = useRouter();
   const { toast } = useToast();
   const { addInvoice } = useInvoices();
+  const { goods } = useGoods();
   
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema),
     defaultValues: {
       status: 'draft',
       invoiceDate: new Date(),
-      items: [{ description: '', amount: 0 }],
+      items: [{ description: '', quantity: 1, price: 0, amount: 0 }],
       paymentMethod: 'other',
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: 'items',
   });
+
+  const watchedItems = useWatch({
+    control: form.control,
+    name: 'items',
+  });
+
+  useEffect(() => {
+    watchedItems.forEach((item, index) => {
+      const quantity = item.quantity || 0;
+      const price = item.price || 0;
+      const newAmount = quantity * price;
+      if (item.amount !== newAmount) {
+        form.setValue(`items.${index}.amount`, newAmount, { shouldValidate: true });
+      }
+    });
+  }, [watchedItems, form]);
+
 
   const onSubmit = async (values: InvoiceFormValues) => {
     try {
@@ -49,15 +70,29 @@ export default function CreateInvoicePage() {
         description: `Successfully created invoice for ${values.customer}.`,
       });
       router.push('/invoices');
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to create invoice", error);
       toast({
         variant: "destructive",
         title: 'Failed to create invoice',
-        description: 'An error occurred while saving the invoice. Please try again.',
+        description: error.message || 'An error occurred while saving the invoice. Please try again.',
       });
     }
   };
+
+  const handleGoodSelect = (goodId: string, index: number) => {
+    const selectedGood = goods?.find(g => g.id === goodId);
+    if (selectedGood) {
+      update(index, {
+        goodId: selectedGood.id,
+        description: selectedGood.name,
+        quantity: 1,
+        price: selectedGood.sellingPrice,
+        amount: selectedGood.sellingPrice,
+      });
+    }
+  };
+
 
   const totalAmount = form.watch('items').reduce((acc, item) => acc + (item.amount || 0), 0);
 
@@ -204,51 +239,108 @@ export default function CreateInvoicePage() {
               <CardDescription>Add the items or services for this invoice.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {fields.map((item, index) => (
-                <div key={item.id} className="flex items-end gap-4">
+              {fields.map((item, index) => {
+                const selectedGood = goods?.find(g => g.id === item.goodId);
+                return (
+                <div key={item.id} className="flex items-start gap-4">
+                  <div className="grid gap-2 flex-1">
+                    <FormLabel className={cn(index !== 0 && "sr-only")}>Item</FormLabel>
+                    <div className="flex gap-2">
+                       <FormField
+                          control={form.control}
+                          name={`items.${index}.goodId`}
+                          render={({ field }) => (
+                            <FormItem className="w-1/3">
+                              <Select onValueChange={(value) => handleGoodSelect(value, index)} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select a good" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {goods?.map(good => (
+                                    <SelectItem key={good.id} value={good.id} disabled={good.quantity === 0}>
+                                      {good.name} (Qty: {good.quantity})
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                         <FormField
+                          control={form.control}
+                          name={`items.${index}.description`}
+                          render={({ field }) => (
+                            <FormItem className="flex-1">
+                              <FormControl>
+                                <Input {...field} placeholder="Or enter custom item" disabled={!!item.goodId} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                    </div>
+                  </div>
+                  <FormField
+                    control={form.control}
+                    name={`items.${index}.quantity`}
+                    render={({ field }) => (
+                      <FormItem>
+                         <FormLabel className={cn(index !== 0 && "sr-only")}>Qty</FormLabel>
+                        <FormControl>
+                          <Input type="number" {...field} placeholder="1" className="w-20" onChange={e => field.onChange(parseInt(e.target.value) || 1)} min="1" max={selectedGood?.quantity} />
+                        </FormControl>
+                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name={`items.${index}.price`}
+                    render={({ field }) => (
+                      <FormItem>
+                          <FormLabel className={cn(index !== 0 && "sr-only")}>Price (INR)</FormLabel>
+                        <FormControl>
+                          <Input type="number" {...field} placeholder="0.00" className="w-28" onChange={e => field.onChange(parseFloat(e.target.value) || 0)} disabled={!!item.goodId}/>
+                        </FormControl>
+                          <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                    <FormField
-                      control={form.control}
-                      name={`items.${index}.description`}
-                      render={({ field }) => (
-                        <FormItem className="flex-1">
-                          <FormLabel className={cn(index !== 0 && "sr-only")}>Description</FormLabel>
-                          <FormControl>
-                            <Input {...field} placeholder="e.g., Service Fee" />
-                          </FormControl>
-                           <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name={`items.${index}.amount`}
-                      render={({ field }) => (
-                        <FormItem>
-                           <FormLabel className={cn(index !== 0 && "sr-only")}>Amount (INR)</FormLabel>
-                          <FormControl>
-                            <Input type="number" {...field} placeholder="e.g., 1000" className="w-32" onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
-                          </FormControl>
-                           <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    control={form.control}
+                    name={`items.${index}.amount`}
+                    render={({ field }) => (
+                      <FormItem>
+                          <FormLabel className={cn(index !== 0 && "sr-only")}>Amount (INR)</FormLabel>
+                        <FormControl>
+                          <Input type="number" {...field} placeholder="0.00" className="w-32" readOnly />
+                        </FormControl>
+                          <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="pt-8">
                     <Button
                       type="button"
                       variant="destructive"
                       size="icon"
                       onClick={() => remove(index)}
-                       disabled={fields.length === 1}
+                      disabled={fields.length === 1}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
+                  </div>
                 </div>
-              ))}
+              )})}
                <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 className="mt-2"
-                onClick={() => append({ description: '', amount: 0 })}
+                onClick={() => append({ description: '', quantity: 1, price: 0, amount: 0 })}
               >
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Item

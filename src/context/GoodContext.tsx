@@ -1,7 +1,8 @@
+
 'use client';
 
 import React, { createContext, useContext, ReactNode } from 'react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import type { GoodFormValues } from '@/lib/schemas';
 
@@ -15,6 +16,7 @@ interface GoodContextType {
   goods: StoredGood[] | null;
   isLoading: boolean;
   addGood: (good: GoodFormValues) => Promise<void>;
+  updateGoodQuantity: (goodId: string, newQuantity: number) => Promise<void>;
 }
 
 const GoodContext = createContext<GoodContextType | undefined>(undefined);
@@ -42,8 +44,19 @@ export const GoodProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
+  const updateGoodQuantity = async (goodId: string, newQuantity: number) => {
+    if (!firestore || !user) {
+      throw new Error('User or Firestore is not available.');
+    }
+    const docRef = doc(firestore, 'agencies', user.uid, 'goods', goodId);
+    await updateDoc(docRef, {
+      quantity: newQuantity,
+      updatedAt: serverTimestamp(),
+    });
+  };
+
   return (
-    <GoodContext.Provider value={{ goods, isLoading, addGood }}>
+    <GoodContext.Provider value={{ goods, isLoading, addGood, updateGoodQuantity }}>
       {children}
     </GoodContext.Provider>
   );
