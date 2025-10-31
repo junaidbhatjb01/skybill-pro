@@ -3,25 +3,31 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useInvoices } from '@/context/InvoiceContext';
 import { PageHeader } from '@/components/page-header';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Printer, Download, Mail } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
+import { AppLogo } from '@/components/app-logo';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import { useToast } from '@/hooks/use-toast';
+
 
 export default function InvoiceDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { invoices } = useInvoices();
   const { settings } = useSettings();
+  const { toast } = useToast();
   const id = params.id as string;
   const invoice = invoices?.find(inv => inv.id === id);
 
   if (!invoice) {
     return (
-      <div>
+      <div className="print-container">
         <PageHeader title="Invoice Not Found" description="The requested invoice could not be found." />
         <Button variant="outline" onClick={() => router.push('/invoices')}>
           <ArrowLeft className="mr-2 h-4 w-4" />
@@ -31,113 +37,158 @@ export default function InvoiceDetailPage() {
     );
   }
 
-  const totalAmount = invoice.items.reduce((acc, item) => acc + item.amount, 0);
-
   const getInvoiceNumber = (invoiceId: string) => {
     if (!invoices) return '';
-    const index = invoices.findIndex(i => i.id === invoiceId);
-    return `INV-${String(index + 1).padStart(3, '0')}`;
-  }
-  
-  const paymentMethodDisplay: Record<string, string> = {
-    cash: 'Cash',
-    upi: 'UPI',
-    bank_transfer: 'Bank Transfer',
-    other: 'Other'
+    const sortedInvoices = [...invoices].sort((a, b) => a.createdAt.seconds - b.createdAt.seconds);
+    const index = sortedInvoices.findIndex(i => i.id === invoiceId);
+    return `INV-${String(index + 1).padStart(4, '0')}`;
   }
 
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleDownload = () => {
+    const invoiceElement = document.getElementById('invoice-to-print');
+    if (invoiceElement) {
+      html2canvas(invoiceElement, { scale: 2 }).then(canvas => {
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
+        const ratio = canvasWidth / canvasHeight;
+        const width = pdfWidth;
+        const height = width / ratio;
+
+        pdf.addImage(imgData, 'PNG', 0, 0, width, height > pdfHeight ? pdfHeight : height);
+        pdf.save(`invoice-${getInvoiceNumber(invoice.id)}.pdf`);
+      });
+    }
+  };
+  
+  const handleEmail = () => {
+    // This is a placeholder. In a real app, this would trigger a backend service.
+    toast({
+      title: 'Email Sent (Simulated)',
+      description: `Invoice ${getInvoiceNumber(invoice.id)} has been sent to the customer.`,
+    });
+  }
+
+  const subtotal = invoice.items.reduce((acc, item) => acc + item.amount, 0);
+  const taxRate = 0; // Assuming 0% tax for now
+  const taxAmount = subtotal * taxRate;
+  const totalAmount = subtotal + taxAmount;
+
   return (
-    <div>
+    <div className="print-container">
       <PageHeader title={`Invoice ${getInvoiceNumber(invoice.id)}`} description={`Details for invoice sent to ${invoice.customer}.`}>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 no-print">
             <Button variant="outline" onClick={() => router.back()}>
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
             </Button>
-            <Button>
+            <Button onClick={handlePrint}>
                 <Printer className="mr-2 h-4 w-4" />
                 Print
             </Button>
-             <Button variant="secondary">
+             <Button variant="secondary" onClick={handleDownload}>
                 <Download className="mr-2 h-4 w-4" />
                 Download
             </Button>
-             <Button variant="secondary">
+             <Button variant="secondary" onClick={handleEmail}>
                 <Mail className="mr-2 h-4 w-4" />
                 Send Email
             </Button>
         </div>
       </PageHeader>
       
-      <Card className="max-w-4xl mx-auto">
-        <CardHeader>
-          <div className="flex justify-between items-start">
-            <div>
-              <CardTitle className="text-3xl">Invoice</CardTitle>
-              <CardDescription>{getInvoiceNumber(invoice.id)}</CardDescription>
-            </div>
+      <Card id="invoice-to-print" className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans shadow-lg">
+        <CardHeader className="p-0">
+          <div className="flex justify-between items-start mb-6">
+            <AppLogo />
             <div className="text-right">
-                <p className="font-semibold">{settings.companyName}</p>
-                <p className="text-sm text-muted-foreground">{settings.companyAddress}</p>
+              <h1 className="text-3xl font-bold text-primary">INVOICE</h1>
+              <p className="text-muted-foreground">{getInvoiceNumber(invoice.id)}</p>
             </div>
           </div>
-          <Separator className="my-4" />
-           <div className="grid grid-cols-2 gap-4">
-               <div>
-                <h3 className="font-semibold mb-2">Bill To:</h3>
-                <p>{invoice.customer}</p>
-                {/* TODO: Add customer address if available */}
-               </div>
-               <div className="text-right">
-                <p><span className="font-semibold">Invoice Date:</span> {new Date(invoice.invoiceDate.seconds * 1000).toLocaleDateString()}</p>
-                <p><span className="font-semibold">Due Date:</span> {new Date(invoice.dueDate.seconds * 1000).toLocaleDateString()}</p>
-                 {invoice.paymentMethod && invoice.paymentMethod !== 'other' && (
-                  <p><span className="font-semibold">Paid via:</span> {paymentMethodDisplay[invoice.paymentMethod]}</p>
-                )}
-                <Badge variant={invoice.status === 'paid' ? 'default' : invoice.status === 'overdue' ? 'destructive' : 'secondary'} className="mt-2 text-lg px-4 py-1">
+          <div className="grid grid-cols-2 gap-4 mb-8">
+            <div>
+              <h3 className="font-semibold text-muted-foreground mb-1">BILLED TO</h3>
+              <p className="font-bold">{invoice.customer}</p>
+              {/* Assuming customer details would be available via a relation */}
+              <p className="text-sm text-muted-foreground">123 Customer Lane, Client City, 110001</p>
+            </div>
+            <div className="text-right">
+              <h3 className="font-semibold text-muted-foreground mb-1">FROM</h3>
+              <p className="font-bold">{settings.companyName}</p>
+              <p className="text-sm text-muted-foreground">{settings.companyAddress}</p>
+            </div>
+          </div>
+           <div className="grid grid-cols-3 gap-4 mb-8 text-center sm:text-left">
+            <div>
+                <p className="text-sm text-muted-foreground">Invoice Date</p>
+                <p className="font-medium">{new Date(invoice.invoiceDate.seconds * 1000).toLocaleDateString()}</p>
+            </div>
+            <div>
+                <p className="text-sm text-muted-foreground">Due Date</p>
+                <p className="font-medium">{new Date(invoice.dueDate.seconds * 1000).toLocaleDateString()}</p>
+            </div>
+            <div className="sm:text-right">
+                <p className="text-sm text-muted-foreground">Status</p>
+                <Badge variant={invoice.status === 'paid' ? 'default' : invoice.status === 'overdue' ? 'destructive' : 'secondary'} className="text-base font-semibold">
                     {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
                 </Badge>
-               </div>
+            </div>
            </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
             <Table>
                 <TableHeader>
-                    <TableRow>
-                        <TableHead>Item Description</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
+                    <TableRow className="bg-muted/50">
+                        <TableHead className="w-1/2">ITEM</TableHead>
+                        <TableHead className="text-center">QTY</TableHead>
+                        <TableHead className="text-right">PRICE (INR)</TableHead>
+                        <TableHead className="text-right">TOTAL (INR)</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {invoice.items.map((item, index) => (
-                        <TableRow key={index}>
-                            <TableCell>{item.description}</TableCell>
-                            <TableCell className="text-right">₹{item.amount.toLocaleString('en-IN')}</TableCell>
+                        <TableRow key={index} className="last:border-b-0">
+                            <TableCell className="font-medium">{item.description}</TableCell>
+                            <TableCell className="text-center">{item.quantity}</TableCell>
+                            <TableCell className="text-right">{item.price.toLocaleString('en-IN')}</TableCell>
+                            <TableCell className="text-right font-medium">{item.amount.toLocaleString('en-IN')}</TableCell>
                         </TableRow>
                     ))}
                 </TableBody>
             </Table>
-            <Separator className="my-4" />
+            <Separator className="my-6" />
             <div className="flex justify-end">
-                <div className="w-full max-w-xs text-right space-y-2">
+                <div className="w-full max-w-sm space-y-3">
                     <div className="flex justify-between">
                         <span className="text-muted-foreground">Subtotal</span>
-                        <span>₹{totalAmount.toLocaleString('en-IN')}</span>
+                        <span>₹{subtotal.toLocaleString('en-IN')}</span>
                     </div>
-                    <div className="flex justify-between">
-                        <span className="text-muted-foreground">Tax (0%)</span>
-                        <span>₹0.00</span>
+                     <div className="flex justify-between">
+                        <span className="text-muted-foreground">Taxes ({taxRate * 100}%)</span>
+                        <span>₹{taxAmount.toLocaleString('en-IN')}</span>
                     </div>
                      <Separator />
-                    <div className="flex justify-between font-bold text-lg">
+                    <div className="flex justify-between font-bold text-2xl text-primary">
                         <span>Total</span>
                         <span>₹{totalAmount.toLocaleString('en-IN')}</span>
                     </div>
                 </div>
             </div>
         </CardContent>
-        <CardFooter className="text-center text-xs text-muted-foreground">
-            Thank you for your business!
+        <CardFooter className="p-0 mt-8 text-center text-xs text-muted-foreground">
+          <Separator/>
+          <div className="pt-4 w-full">
+            <p className="font-semibold mb-1">Thank you for your business!</p>
+            <p>{settings.companyName} | {settings.companyEmail} | {settings.companyPhone}</p>
+          </div>
         </CardFooter>
       </Card>
     </div>
