@@ -59,21 +59,25 @@ service cloud.firestore {
       }
       // An admin of the same agency can read staff data
       function isAdminOfAgency(agencyId) {
-        return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.agencyId == agencyId
-                && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+        return request.auth != null && userDoc.data.agencyId == agencyId && userDoc.data.role == 'admin';
       }
       
       // Allow user to read/write their own data
       allow get, update: if isOwner(userId);
       
-      // Allow admin to read staff data
-      allow get: if isAdminOfAgency(resource.data.agencyId);
+      // Allow admin to read staff data of their own agency
+      allow get: if resource.data.agencyId != null && isAdminOfAgency(resource.data.agencyId);
       
-      // Allow admin to create new users for their agency
-      allow create: if isAdminOfAgency(request.resource.data.agencyId);
+      // Allow admin to create new users (staff) for their agency
+      allow create: if request.resource.data.agencyId != null && isAdminOfAgency(request.resource.data.agencyId);
 
       // Allow admin to list users in their agency
-      allow list: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' && request.query.where[0][2] == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.agencyId;
+      allow list: if request.auth != null && 
+                   get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+                   request.query.where[0] == 'agencyId' &&
+                   request.query.where[1] == '==' &&
+                   request.query.where[2] == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.agencyId;
     }
 
 
