@@ -123,6 +123,8 @@ export default function BookFlightPage() {
         dueDate: new Date(),
         items: [{
           description: `Flight Ticket: ${ticket.airline} ${ticket.ticketNumber} - ${ticket.sector} for ${passengerCount} passenger(s)`,
+          quantity: 1,
+          price: totalAmount,
           amount: totalAmount,
         }],
         status: 'paid',
