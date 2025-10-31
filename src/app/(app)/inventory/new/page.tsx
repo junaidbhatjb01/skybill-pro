@@ -32,8 +32,8 @@ export default function AddInventoryItemPage() {
     },
   });
 
-  const onSubmit = async (values: InventoryItemFormValues) => {
-    await addInventoryItem(values);
+  const onSubmit = (values: InventoryItemFormValues) => {
+    addInventoryItem(values);
     toast({
       title: 'Item Added',
       description: `Successfully added ${values.name} to inventory.`,

@@ -1,19 +1,17 @@
 'use client';
 
-import React, { createContext, useContext, ReactNode } from 'react';
-import { collection, serverTimestamp } from 'firebase/firestore';
-import { useFirestore, useUser, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import type { InvoiceFormValues, InvoiceItemFormValues } from '@/lib/schemas';
+import React, { createContext, useContext, useState, ReactNode } from 'react';
+import type { InvoiceFormValues } from '@/lib/schemas';
 import { useInventory } from '@/context/InventoryContext';
 
 export type StoredInvoice = InvoiceFormValues & { 
   id: string;
   agencyId: string;
-  createdAt: any;
+  createdAt: { seconds: number };
 };
 
 interface InvoiceContextType {
-  invoices: StoredInvoice[] | null;
+  invoices: StoredInvoice[];
   isLoading: boolean;
   addInvoice: (invoice: InvoiceFormValues) => Promise<void>;
 }
@@ -21,22 +19,14 @@ interface InvoiceContextType {
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
 export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
-  const firestore = useFirestore();
-  const { user } = useUser();
+  const [invoices, setInvoices] = useState<StoredInvoice[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
   const { inventory, updateInventoryItemQuantity } = useInventory();
 
-  const invoicesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return collection(firestore, 'agencies', user.uid, 'invoices');
-  }, [firestore, user]);
-
-  const { data: invoices, isLoading } = useCollection<StoredInvoice>(invoicesQuery);
-
   const addInvoice = async (invoice: InvoiceFormValues) => {
-    if (!firestore || !user || !inventory) {
-      throw new Error('Required context is not available.');
+    if (!inventory) {
+      throw new Error('Inventory is not available.');
     }
-    const collectionRef = collection(firestore, 'agencies', user.uid, 'invoices');
     
     // Decrease stock for inventory items
     for (const item of invoice.items) {
@@ -44,18 +34,21 @@ export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
         const inventoryItem = inventory.find(i => i.id === item.inventoryItemId);
         if (inventoryItem && inventoryItem.quantity >= item.quantity) {
           const newQuantity = inventoryItem.quantity - item.quantity;
-          await updateInventoryItemQuantity(item.inventoryItemId, newQuantity);
+          updateInventoryItemQuantity(item.inventoryItemId, newQuantity);
         } else {
           throw new Error(`Not enough stock for ${item.description}`);
         }
       }
     }
-
-    addDocumentNonBlocking(collectionRef, {
+    
+    const newInvoice: StoredInvoice = {
       ...invoice,
-      agencyId: user.uid,
-      createdAt: serverTimestamp(),
-    });
+      id: crypto.randomUUID(),
+      agencyId: 'local-user',
+      createdAt: { seconds: Math.floor(Date.now() / 1000) },
+    };
+
+    setInvoices(prev => [...prev, newInvoice]);
   };
 
   return (

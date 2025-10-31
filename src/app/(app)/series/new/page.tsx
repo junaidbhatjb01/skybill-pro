@@ -46,22 +46,13 @@ export default function AddTicketPage() {
     form.setValue('sellingPrice', newSellingPrice);
   }, [costPrice, markup, form]);
 
-  const onSubmit = async (values: SeriesTicketFormValues) => {
-    try {
-      await addTicket(values);
-      toast({
-        title: 'Ticket Added',
-        description: `Successfully added ticket #${values.ticketNumber}.`,
-      });
-      router.push('/series');
-    } catch (error) {
-      console.error("Failed to add ticket", error);
-      toast({
-        variant: "destructive",
-        title: 'Failed to add ticket',
-        description: 'An error occurred while saving the ticket. Please try again.',
-      });
-    }
+  const onSubmit = (values: SeriesTicketFormValues) => {
+    addTicket(values);
+    toast({
+      title: 'Ticket Added',
+      description: `Successfully added ticket #${values.ticketNumber}.`,
+    });
+    router.push('/series');
   };
 
   return (

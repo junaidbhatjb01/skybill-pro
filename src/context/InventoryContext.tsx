@@ -1,59 +1,45 @@
 'use client';
 
-import React, { createContext, useContext, ReactNode } from 'react';
-import { collection, serverTimestamp, doc } from 'firebase/firestore';
-import { useFirestore, useUser, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import React, { createContext, useContext, useState, ReactNode } from 'react';
 import type { InventoryItemFormValues } from '@/lib/schemas';
 
 export type StoredInventoryItem = InventoryItemFormValues & {
   id: string;
   agencyId: string;
-  createdAt: any;
+  createdAt: Date;
 };
 
 interface InventoryContextType {
-  inventory: StoredInventoryItem[] | null;
+  inventory: StoredInventoryItem[];
   isLoading: boolean;
   addInventoryItem: (item: InventoryItemFormValues) => void;
-  updateInventoryItemQuantity: (itemId: string, newQuantity: number) => Promise<void>;
+  updateInventoryItemQuantity: (itemId: string, newQuantity: number) => void;
 }
 
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
 export const InventoryProvider = ({ children }: { children: ReactNode }) => {
-  const firestore = useFirestore();
-  const { user } = useUser();
-
-  const inventoryQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return collection(firestore, 'agencies', user.uid, 'inventory');
-  }, [firestore, user]);
-
-  const { data: inventory, isLoading } = useCollection<StoredInventoryItem>(inventoryQuery);
+  const [inventory, setInventory] = useState<StoredInventoryItem[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   const addInventoryItem = (item: InventoryItemFormValues) => {
-    if (!firestore || !user) {
-      throw new Error('User or Firestore is not available.');
-    }
-    const collectionRef = collection(firestore, 'agencies', user.uid, 'inventory');
-    const data = {
+    const newItem: StoredInventoryItem = {
       ...item,
-      agencyId: user.uid,
-      createdAt: serverTimestamp(),
+      id: crypto.randomUUID(),
+      agencyId: 'local-user',
+      createdAt: new Date(),
     };
-    addDocumentNonBlocking(collectionRef, data);
+    setInventory(prev => [...prev, newItem]);
   };
 
-  const updateInventoryItemQuantity = async (itemId: string, newQuantity: number) => {
-    if (!firestore || !user) {
-      throw new Error('User or Firestore is not available.');
-    }
-    const docRef = doc(firestore, 'agencies', user.uid, 'inventory', itemId);
-    const data = {
-      quantity: newQuantity,
-      updatedAt: serverTimestamp(),
-    };
-    updateDocumentNonBlocking(docRef, data);
+  const updateInventoryItemQuantity = (itemId: string, newQuantity: number) => {
+     setInventory(prev => 
+      prev.map(item => 
+        item.id === itemId 
+          ? { ...item, quantity: newQuantity } 
+          : item
+      )
+    );
   };
 
   return (

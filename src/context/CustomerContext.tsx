@@ -1,18 +1,16 @@
 'use client';
 
-import React, { createContext, useContext, ReactNode } from 'react';
-import { collection, serverTimestamp } from 'firebase/firestore';
-import { useFirestore, useUser, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { CustomerFormValues } from '@/lib/schemas';
 
 export type StoredCustomer = CustomerFormValues & {
   id: string;
   agencyId: string;
-  createdAt: any;
+  createdAt: Date;
 };
 
 interface CustomerContextType {
-  customers: StoredCustomer[] | null;
+  customers: StoredCustomer[];
   isLoading: boolean;
   addCustomer: (customer: CustomerFormValues) => void;
 }
@@ -20,27 +18,17 @@ interface CustomerContextType {
 const CustomerContext = createContext<CustomerContextType | undefined>(undefined);
 
 export const CustomerProvider = ({ children }: { children: ReactNode }) => {
-  const firestore = useFirestore();
-  const { user } = useUser();
-
-  const customersQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    // Assuming customers are global for now, but linked to an agency on creation
-    return collection(firestore, 'customers');
-  }, [firestore, user]);
-
-  const { data: customers, isLoading } = useCollection<StoredCustomer>(customersQuery);
+  const [customers, setCustomers] = useState<StoredCustomer[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   const addCustomer = (customer: CustomerFormValues) => {
-    if (!firestore || !user) {
-      throw new Error('User or Firestore is not available.');
-    }
-    const collectionRef = collection(firestore, 'customers');
-    addDocumentNonBlocking(collectionRef, {
+    const newCustomer: StoredCustomer = {
       ...customer,
-      agencyId: user.uid, // Track which agency added the customer
-      createdAt: serverTimestamp(),
-    });
+      id: crypto.randomUUID(),
+      agencyId: 'local-user', // Placeholder
+      createdAt: new Date(),
+    };
+    setCustomers(prev => [...prev, newCustomer]);
   };
 
   return (

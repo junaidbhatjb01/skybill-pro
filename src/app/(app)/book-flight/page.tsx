@@ -102,7 +102,7 @@ export default function BookFlightPage() {
     setBookingState({ step: 'passenger-details', ticket, passengers });
   }
 
-  const onPassengerSubmit = (passengersData: PassengersFormValues) => {
+  const onPassengerSubmit = async (passengersData: PassengersFormValues) => {
     if (bookingState.step !== 'passenger-details') return;
 
     const { ticket } = bookingState;
@@ -117,7 +117,7 @@ export default function BookFlightPage() {
 
       // Auto-generate invoice
       const totalAmount = ticket.sellingPrice * passengerCount;
-      addInvoice({
+      await addInvoice({
         customer: passengersData.passengers[0].name,
         invoiceDate: new Date(),
         dueDate: new Date(),

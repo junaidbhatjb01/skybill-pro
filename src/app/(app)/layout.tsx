@@ -42,7 +42,6 @@ import { InvoiceProvider } from '@/context/InvoiceContext';
 import { SeriesProvider } from '@/context/SeriesContext';
 import { CustomerProvider } from '@/context/CustomerContext';
 import { SettingsProvider } from '@/context/SettingsContext';
-import { FirebaseClientProvider } from '@/firebase';
 import { InventoryProvider } from '@/context/InventoryContext';
 
 const navItems = [
@@ -78,7 +77,6 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <FirebaseClientProvider>
       <SettingsProvider>
         <CustomerProvider>
           <InventoryProvider>
@@ -164,6 +162,5 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </InventoryProvider>
         </CustomerProvider>
       </SettingsProvider>
-    </FirebaseClientProvider>
   );
 }
