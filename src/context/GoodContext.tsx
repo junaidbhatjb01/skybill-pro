@@ -1,0 +1,58 @@
+'use client';
+
+import React, { createContext, useContext, ReactNode } from 'react';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import type { GoodFormValues } from '@/lib/schemas';
+
+export type StoredGood = GoodFormValues & {
+  id: string;
+  agencyId: string;
+  createdAt: any;
+};
+
+interface GoodContextType {
+  goods: StoredGood[] | null;
+  isLoading: boolean;
+  addGood: (good: GoodFormValues) => Promise<void>;
+}
+
+const GoodContext = createContext<GoodContextType | undefined>(undefined);
+
+export const GoodProvider = ({ children }: { children: ReactNode }) => {
+  const firestore = useFirestore();
+  const { user } = useUser();
+
+  const goodsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, 'agencies', user.uid, 'goods');
+  }, [firestore, user]);
+
+  const { data: goods, isLoading } = useCollection<StoredGood>(goodsQuery);
+
+  const addGood = async (good: GoodFormValues) => {
+    if (!firestore || !user) {
+      throw new Error('User or Firestore is not available.');
+    }
+    const collectionRef = collection(firestore, 'agencies', user.uid, 'goods');
+    await addDoc(collectionRef, {
+      ...good,
+      agencyId: user.uid,
+      createdAt: serverTimestamp(),
+    });
+  };
+
+  return (
+    <GoodContext.Provider value={{ goods, isLoading, addGood }}>
+      {children}
+    </GoodContext.Provider>
+  );
+};
+
+export const useGoods = () => {
+  const context = useContext(GoodContext);
+  if (context === undefined) {
+    throw new Error('useGoods must be used within a GoodProvider');
+  }
+  return context;
+};

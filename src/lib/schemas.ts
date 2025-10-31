@@ -63,6 +63,7 @@ export const invoiceSchema = z.object({
     amount: z.coerce.number().min(0, 'Amount must be non-negative.'),
   })).min(1, 'At least one item is required.'),
   status: z.enum(['draft', 'sent', 'paid', 'overdue']),
+  paymentMethod: z.enum(['cash', 'upi', 'bank_transfer', 'other']).optional(),
 });
 
 export type InvoiceFormValues = z.infer<typeof invoiceSchema>;
@@ -76,3 +77,13 @@ export const agencySettingsSchema = z.object({
 });
 
 export type AgencySettingsFormValues = z.infer<typeof agencySettingsSchema>;
+
+export const goodSchema = z.object({
+  name: z.string().min(1, 'Item name is required.'),
+  description: z.string().optional(),
+  quantity: z.coerce.number().int().min(0, 'Quantity must be a non-negative integer.'),
+  costPrice: z.coerce.number().min(0, 'Cost price must be non-negative.'),
+  sellingPrice: z.coerce.number().min(0, 'Selling price must be non-negative.'),
+});
+
+export type GoodFormValues = z.infer<typeof goodSchema>;

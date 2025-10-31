@@ -21,6 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 
 export default function InvoicesPage() {
   const { invoices, isLoading } = useInvoices();
@@ -72,7 +73,7 @@ export default function InvoicesPage() {
                     </TableCell>
                     <TableCell>{invoice.customer}</TableCell>
                     <TableCell>{new Date(invoice.invoiceDate.seconds * 1000).toLocaleDateString()}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className={cn("text-right", invoice.status !== 'paid' && 'text-red-600')}>
                       ₹{calculateTotal(invoice.items).toLocaleString('en-IN')}
                     </TableCell>
                     <TableCell>

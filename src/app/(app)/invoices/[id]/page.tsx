@@ -38,6 +38,13 @@ export default function InvoiceDetailPage() {
     const index = invoices.findIndex(i => i.id === invoiceId);
     return `INV-${String(index + 1).padStart(3, '0')}`;
   }
+  
+  const paymentMethodDisplay: Record<string, string> = {
+    cash: 'Cash',
+    upi: 'UPI',
+    bank_transfer: 'Bank Transfer',
+    other: 'Other'
+  }
 
   return (
     <div>
@@ -84,6 +91,9 @@ export default function InvoiceDetailPage() {
                <div className="text-right">
                 <p><span className="font-semibold">Invoice Date:</span> {new Date(invoice.invoiceDate.seconds * 1000).toLocaleDateString()}</p>
                 <p><span className="font-semibold">Due Date:</span> {new Date(invoice.dueDate.seconds * 1000).toLocaleDateString()}</p>
+                 {invoice.paymentMethod && invoice.paymentMethod !== 'other' && (
+                  <p><span className="font-semibold">Paid via:</span> {paymentMethodDisplay[invoice.paymentMethod]}</p>
+                )}
                 <Badge variant={invoice.status === 'paid' ? 'default' : invoice.status === 'overdue' ? 'destructive' : 'secondary'} className="mt-2 text-lg px-4 py-1">
                     {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
                 </Badge>
