@@ -9,11 +9,13 @@ import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Printer, Download, Mail } from 'lucide-react';
+import { useSettings } from '@/context/SettingsContext';
 
 export default function InvoiceDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { invoices } = useInvoices();
+  const { settings } = useSettings();
   const id = Number(params.id);
   const invoice = invoices[id];
 
@@ -62,8 +64,8 @@ export default function InvoiceDetailPage() {
               <CardDescription>INV-{String(id + 1).padStart(3, '0')}</CardDescription>
             </div>
             <div className="text-right">
-                <p className="font-semibold">SkyBill Pro</p>
-                <p className="text-sm text-muted-foreground">123 Travel Lane, Wanderlust City</p>
+                <p className="font-semibold">{settings.companyName}</p>
+                <p className="text-sm text-muted-foreground">{settings.companyAddress}</p>
             </div>
           </div>
           <Separator className="my-4" />
