@@ -47,17 +47,17 @@ export default function AirfarePage() {
                 <TableHead>Sector</TableHead>
                 <TableHead>Timings</TableHead>
                 <TableHead>Seats</TableHead>
-                <TableHead>Cost Price</TableHead>
+                <TableHead>Selling Price</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {tickets.length > 0 ? (
-                tickets.map((ticket, index) => (
-                  <TableRow key={index}>
+                tickets.map((ticket) => (
+                  <TableRow key={ticket.id}>
                     <TableCell>
-                       <Link href={`/airfare/${index}`} className="font-medium text-primary hover:underline">
+                       <Link href={`/airfare/${encodeURIComponent(ticket.id)}`} className="font-medium text-primary hover:underline">
                         {ticket.airline}
                       </Link>
                       <div className="text-xs text-muted-foreground">{ticket.ticketNumber}</div>
@@ -65,7 +65,7 @@ export default function AirfarePage() {
                     <TableCell>{ticket.sector}</TableCell>
                     <TableCell>{ticket.departureTime} - {ticket.arrivalTime}</TableCell>
                     <TableCell>{ticket.seats}</TableCell>
-                    <TableCell>₹{ticket.costPrice.toLocaleString('en-IN')}</TableCell>
+                    <TableCell>₹{ticket.sellingPrice.toLocaleString('en-IN')}</TableCell>
                     <TableCell>
                        <Badge variant={ticket.status === 'available' ? 'default' : ticket.status === 'sold' ? 'secondary' : 'outline'}>
                         {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}
@@ -80,7 +80,7 @@ export default function AirfarePage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                            <DropdownMenuItem asChild>
-                            <Link href={`/airfare/${index}`}>
+                            <Link href={`/airfare/${encodeURIComponent(ticket.id)}`}>
                               <Eye className="mr-2 h-4 w-4" />
                               View
                             </Link>

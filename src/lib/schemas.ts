@@ -6,6 +6,7 @@ export const flightBookingSchema = z.object({
   departureDate: z.date({
     required_error: 'Departure date is required.',
   }),
+  // Return date is not used in the new logic, but we keep it for potential future use.
   returnDate: z.date().optional().nullable(),
   numberOfPassengers: z.coerce.number().int().min(1, 'At least one passenger is required.'),
   cabinClass: z.enum(['economy', 'business', 'first']),
@@ -29,7 +30,7 @@ export const airfareTicketSchema = z.object({
   costPrice: z.coerce.number().min(0, 'Cost price must be non-negative.'),
   sellingPrice: z.coerce.number().min(0, 'Selling price must be non-negative.'),
   status: z.enum(['available', 'sold', 'refunded']),
-  sector: z.string().min(1, "Sector is required."),
+  sector: z.string().min(1, "Sector is required.").transform(val => val.toUpperCase()),
   departureTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Invalid time format (HH:MM)"),
   arrivalTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Invalid time format (HH:MM)"),
   seats: z.coerce.number().int().min(0, "Seat count must be non-negative."),

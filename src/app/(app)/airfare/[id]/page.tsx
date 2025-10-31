@@ -13,8 +13,9 @@ export default function TicketDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { tickets } = useAirfare();
-  const id = Number(params.id);
-  const ticket = tickets[id];
+  // The ID from the URL is the ticket number (URL-decoded)
+  const id = decodeURIComponent(params.id as string);
+  const ticket = tickets.find(t => t.id === id);
 
   if (!ticket) {
     return (
@@ -106,7 +107,7 @@ export default function TicketDetailPage() {
                     <div>
                         <p className="text-sm text-muted-foreground">Profit/Loss</p>
                         <p className={profitLoss >= 0 ? 'text-green-600' : 'text-red-600'}>
-                            ₹{profitLoss.toLocaleString('en-IN')}
+                            ₹{Math.abs(profitLoss).toLocaleString('en-IN')}
                         </p>
                     </div>
                 </div>

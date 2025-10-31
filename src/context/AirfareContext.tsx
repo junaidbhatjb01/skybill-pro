@@ -3,24 +3,48 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { AirfareTicketFormValues } from '@/lib/schemas';
 
+// The ID is now a string to match the ticket number for easier lookup
+export type StoredAirfareTicket = AirfareTicketFormValues & { id: string };
+
 interface AirfareContextType {
-  tickets: (AirfareTicketFormValues & { id: number })[];
+  tickets: StoredAirfareTicket[];
   addTicket: (ticket: AirfareTicketFormValues) => void;
+  bookSeats: (ticketId: string, seatCount: number) => boolean;
 }
 
 const AirfareContext = createContext<AirfareContextType | undefined>(undefined);
 
 export const AirfareProvider = ({ children }: { children: ReactNode }) => {
-  const [tickets, setTickets] = useState<(AirfareTicketFormValues & { id: number })[]>([]);
-  const [nextId, setNextId] = useState(0);
+  const [tickets, setTickets] = useState<StoredAirfareTicket[]>([]);
 
   const addTicket = (ticket: AirfareTicketFormValues) => {
-    setTickets(prevTickets => [...prevTickets, { ...ticket, id: nextId }]);
-    setNextId(prevId => prevId + 1);
+    // Using ticketNumber as the unique ID
+    const newTicket = { ...ticket, id: ticket.ticketNumber };
+    setTickets(prevTickets => [...prevTickets, newTicket]);
+  };
+
+  const bookSeats = (ticketId: string, seatCount: number): boolean => {
+    let success = false;
+    setTickets(prevTickets => {
+      const newTickets = prevTickets.map(ticket => {
+        if (ticket.id === ticketId && ticket.seats >= seatCount) {
+          success = true;
+          const updatedSeats = ticket.seats - seatCount;
+          return {
+            ...ticket,
+            seats: updatedSeats,
+            status: updatedSeats === 0 ? 'sold' : ticket.status,
+          };
+        }
+        return ticket;
+      });
+      return newTickets;
+    });
+    return success;
   };
 
   return (
-    <AirfareContext.Provider value={{ tickets, addTicket }}>
+    <AirfareContext.Provider value={{ tickets, addTicket, bookSeats }}>
       {children}
     </AirfareContext.Provider>
   );
