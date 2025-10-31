@@ -32,8 +32,9 @@ export default function AddGoodPage() {
     },
   });
 
-  const onSubmit = (values: GoodFormValues) => {
-    addGood(values);
+  const onSubmit = async (values: GoodFormValues) => {
+    // No more try/catch. Let errors be caught by the global handler.
+    await addGood(values);
     toast({
       title: 'Good Added',
       description: `Successfully added ${values.name} to inventory.`,

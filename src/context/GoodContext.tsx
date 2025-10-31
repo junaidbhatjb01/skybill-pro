@@ -5,7 +5,6 @@ import React, { createContext, useContext, ReactNode } from 'react';
 import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 import { useFirestore, useUser, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import type { GoodFormValues } from '@/lib/schemas';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export type StoredGood = GoodFormValues & {
   id: string;
@@ -16,7 +15,7 @@ export type StoredGood = GoodFormValues & {
 interface GoodContextType {
   goods: StoredGood[] | null;
   isLoading: boolean;
-  addGood: (good: GoodFormValues) => void;
+  addGood: (good: GoodFormValues) => Promise<void>;
   updateGoodQuantity: (goodId: string, newQuantity: number) => Promise<void>;
 }
 
@@ -33,7 +32,7 @@ export const GoodProvider = ({ children }: { children: ReactNode }) => {
 
   const { data: goods, isLoading } = useCollection<StoredGood>(goodsQuery);
 
-  const addGood = (good: GoodFormValues) => {
+  const addGood = async (good: GoodFormValues) => {
     if (!firestore || !user) {
       throw new Error('User or Firestore is not available.');
     }
@@ -43,7 +42,21 @@ export const GoodProvider = ({ children }: { children: ReactNode }) => {
       agencyId: user.uid,
       createdAt: serverTimestamp(),
     };
-    addDocumentNonBlocking(collectionRef, data);
+    
+    // This now returns a promise that will reject on error,
+    // which the UI will catch.
+    await addDoc(collectionRef, data).catch(error => {
+      errorEmitter.emit(
+        'permission-error',
+        new FirestorePermissionError({
+          path: collectionRef.path,
+          operation: 'create',
+          requestResourceData: data,
+        })
+      );
+      // Re-throw the error to be caught by the calling function's async/await
+      throw error;
+    });
   };
 
   const updateGoodQuantity = async (goodId: string, newQuantity: number) => {
@@ -55,7 +68,7 @@ export const GoodProvider = ({ children }: { children: ReactNode }) => {
       quantity: newQuantity,
       updatedAt: serverTimestamp(),
     };
-    updateDoc(docRef, data).catch(error => {
+    await updateDoc(docRef, data).catch(error => {
       errorEmitter.emit(
         'permission-error',
         new FirestorePermissionError({
@@ -64,6 +77,8 @@ export const GoodProvider = ({ children }: { children: ReactNode }) => {
           requestResourceData: data,
         })
       );
+       // Re-throw the error to be caught by the calling function's async/await
+      throw error;
     });
   };
 
