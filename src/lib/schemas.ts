@@ -66,7 +66,8 @@ export const invoiceItemSchema = z.object({
 export const invoiceSchema = z.object({
   customer: z.string().min(1, 'Customer is required.'),
   invoiceDate: z.date({ required_error: 'Invoice date is required.' }),
-  dueDate: z.date({ required_error: 'Due date is required.' }),
+  dueDate: z.date().optional(),
+  gstNumber: z.string().optional(),
   items: z.array(invoiceItemSchema).min(1, 'At least one item is required.'),
   status: z.enum(['draft', 'sent', 'paid', 'overdue']),
   paymentMethod: z.enum(['cash', 'upi', 'bank_transfer', 'other']).optional(),

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -123,6 +124,7 @@ export default function InvoiceDetailPage() {
               <p className="font-bold">{invoice.customer}</p>
               {/* Assuming customer details would be available via a relation */}
               <p className="text-sm text-muted-foreground">123 Customer Lane, Client City, 110001</p>
+              {invoice.gstNumber && <p className="text-sm text-muted-foreground">GSTIN: {invoice.gstNumber}</p>}
             </div>
             <div className="text-right">
               <h3 className="font-semibold text-muted-foreground mb-1">FROM</h3>
@@ -130,16 +132,18 @@ export default function InvoiceDetailPage() {
               <p className="text-sm text-muted-foreground">{settings.companyAddress}</p>
             </div>
           </div>
-           <div className="grid grid-cols-3 gap-4 mb-8">
+           <div className="grid grid-cols-3 gap-4 mb-8 text-left">
             <div>
                 <p className="text-sm text-muted-foreground">Invoice Date</p>
                 <p className="font-medium">{new Date(invoice.invoiceDate).toLocaleDateString()}</p>
             </div>
-            <div>
-                <p className="text-sm text-muted-foreground">Due Date</p>
-                <p className="font-medium">{new Date(invoice.dueDate).toLocaleDateString()}</p>
-            </div>
-            <div className="sm:text-right">
+            {invoice.dueDate &&
+              <div>
+                  <p className="text-sm text-muted-foreground">Due Date</p>
+                  <p className="font-medium">{new Date(invoice.dueDate).toLocaleDateString()}</p>
+              </div>
+            }
+            <div className="sm:text-left">
                 <p className="text-sm text-muted-foreground">Status</p>
                 <Badge variant={invoice.status === 'paid' ? 'default' : invoice.status === 'overdue' ? 'destructive' : 'secondary'} className="text-base font-semibold">
                     {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
@@ -187,9 +191,8 @@ export default function InvoiceDetailPage() {
                 </div>
             </div>
         </CardContent>
-        <CardFooter className="p-0 mt-8 text-center text-xs text-muted-foreground">
-          <Separator/>
-          <div className="pt-4 w-full">
+        <CardFooter className="p-0 mt-8">
+          <div className="w-full pt-4 border-t text-center text-xs text-muted-foreground">
             <p className="font-semibold mb-1">Thank you for your business!</p>
             <p>{settings.companyName} | {settings.companyEmail} | {settings.companyPhone}</p>
           </div>
