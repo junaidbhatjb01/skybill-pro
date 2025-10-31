@@ -51,8 +51,8 @@ const navItems = [
   { href: '/book-flight', icon: Plane, label: 'Book a Flight' },
   { href: '/bookings', icon: Briefcase, label: 'Bookings' },
   { href: '/invoices', icon: FileText, label: 'Invoices' },
-  { href: '/series', icon: Ticket, label: 'Series' },
-  { href: '/inventory', icon: Package, label: 'Inventory' },
+  { href: '/airfare', icon: Ticket, label: 'Airfare' },
+  { href: '/goods', icon: Package, label: 'Goods' },
   { href: '/customers', icon: Users, label: 'Customers' },
   { href: '/reports', icon: BarChart2, label: 'Reports' },
 ];

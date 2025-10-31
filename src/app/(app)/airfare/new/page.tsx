@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 
-export default function AddTicketPage() {
+export default function AddAirfareTicketPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { addTicket } = useSeries();
@@ -46,27 +46,18 @@ export default function AddTicketPage() {
     form.setValue('sellingPrice', newSellingPrice);
   }, [costPrice, markup, form]);
 
-  const onSubmit = async (values: SeriesTicketFormValues) => {
-    try {
-      await addTicket(values);
-      toast({
-        title: 'Ticket Added',
-        description: `Successfully added ticket #${values.ticketNumber}.`,
-      });
-      router.push('/series');
-    } catch (error) {
-      console.error("Failed to add ticket", error);
-      toast({
-        variant: "destructive",
-        title: 'Failed to add ticket',
-        description: 'An error occurred while saving the ticket. Please try again.',
-      });
-    }
+  const onSubmit = (values: SeriesTicketFormValues) => {
+    addTicket(values);
+    toast({
+      title: 'Ticket Added',
+      description: `Successfully added ticket #${values.ticketNumber}.`,
+    });
+    router.push('/airfare');
   };
 
   return (
     <div>
-      <PageHeader title="Add New Series Ticket" description="Enter the details of the pre-purchased ticket." />
+      <PageHeader title="Add New Airfare Ticket" description="Enter the details of the pre-purchased ticket." />
       <Card className="max-w-3xl mx-auto">
         <CardHeader>
           <CardTitle>Ticket Details</CardTitle>

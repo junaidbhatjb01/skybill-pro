@@ -16,7 +16,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
-export default function AddInventoryItemPage() {
+export default function AddGoodsItemPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { addInventoryItem } = useInventory();
@@ -36,18 +36,18 @@ export default function AddInventoryItemPage() {
     await addInventoryItem(values);
     toast({
       title: 'Item Added',
-      description: `Successfully added ${values.name} to inventory.`,
+      description: `Successfully added ${values.name} to goods.`,
     });
-    router.push('/inventory');
+    router.push('/goods');
   };
 
   return (
     <div>
-      <PageHeader title="Add New Item to Inventory" description="Enter the details of the new item." />
+      <PageHeader title="Add New Item to Goods" description="Enter the details of the new item." />
       <Card className="max-w-2xl mx-auto">
         <CardHeader>
           <CardTitle>Item Information</CardTitle>
-          <CardDescription>Fill in the details for the new inventory item.</CardDescription>
+          <CardDescription>Fill in the details for the new goods item.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -132,7 +132,7 @@ export default function AddInventoryItemPage() {
                   ) : (
                     <PlusCircle className="mr-2 h-4 w-4" />
                   )}
-                  Add to Inventory
+                  Add to Goods
                 </Button>
               </div>
             </form>

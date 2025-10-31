@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
@@ -53,7 +52,7 @@ export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
 
   const addInvoice = async (invoice: InvoiceFormValues) => {
     if (!inventory) {
-      throw new Error('Inventory is not available.');
+      throw new Error('Goods are not available.');
     }
     
     // Decrease stock for inventory items

@@ -21,14 +21,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-export default function InventoryPage() {
+export default function GoodsPage() {
   const { inventory, isLoading } = useInventory();
 
   return (
     <div>
-      <PageHeader title="Inventory" description="Manage your inventory of items.">
+      <PageHeader title="Goods" description="Manage your inventory of goods.">
         <Button asChild>
-          <Link href="/inventory/new">
+          <Link href="/goods/new">
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Item
           </Link>
@@ -36,7 +36,7 @@ export default function InventoryPage() {
       </PageHeader>
       <Card>
         <CardHeader>
-          <CardTitle>Inventory List</CardTitle>
+          <CardTitle>Goods List</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>

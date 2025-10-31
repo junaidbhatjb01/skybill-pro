@@ -1,10 +1,9 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { InventoryItemFormValues } from '@/lib/schemas';
 
-const INVENTORY_STORAGE_KEY = 'skybill_inventory';
+const GOODS_STORAGE_KEY = 'skybill_goods';
 
 export type StoredInventoryItem = InventoryItemFormValues & {
   id: string;
@@ -27,12 +26,12 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     try {
-      const storedInventory = window.localStorage.getItem(INVENTORY_STORAGE_KEY);
+      const storedInventory = window.localStorage.getItem(GOODS_STORAGE_KEY);
       if (storedInventory) {
         setInventory(JSON.parse(storedInventory));
       }
     } catch (error) {
-      console.error("Failed to load inventory from localStorage", error);
+      console.error("Failed to load goods from localStorage", error);
     } finally {
       setIsLoading(false);
     }
@@ -41,9 +40,9 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if(!isLoading) {
         try {
-            window.localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(inventory));
+            window.localStorage.setItem(GOODS_STORAGE_KEY, JSON.stringify(inventory));
         } catch (error) {
-            console.error("Failed to save inventory to localStorage", error);
+            console.error("Failed to save goods to localStorage", error);
         }
     }
   }, [inventory, isLoading]);

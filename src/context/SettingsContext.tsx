@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
@@ -29,7 +28,7 @@ const LOCAL_STORAGE_KEYS = [
   'agencySettings',
   'skybill_tickets',
   'skybill_customers',
-  'skybill_inventory',
+  'skybill_goods',
   'skybill_invoices',
   'skybill_bookings',
 ];

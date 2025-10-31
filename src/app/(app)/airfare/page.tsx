@@ -22,14 +22,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-export default function SeriesPage() {
+export default function AirfarePage() {
   const { tickets, isLoading } = useSeries();
 
   return (
     <div>
-      <PageHeader title="Series Management" description="Manage your pre-purchased tickets.">
+      <PageHeader title="Airfare Management" description="Manage your pre-purchased tickets.">
         <Button asChild>
-          <Link href="/series/new">
+          <Link href="/airfare/new">
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Ticket
           </Link>
@@ -63,7 +63,7 @@ export default function SeriesPage() {
                 tickets.map((ticket) => (
                   <TableRow key={ticket.id}>
                     <TableCell>
-                       <Link href={`/series/${encodeURIComponent(ticket.id)}`} className="font-medium text-primary hover:underline">
+                       <Link href={`/airfare/${encodeURIComponent(ticket.id)}`} className="font-medium text-primary hover:underline">
                         {ticket.airline}
                       </Link>
                       <div className="text-xs text-muted-foreground">{ticket.ticketNumber}</div>
@@ -86,7 +86,7 @@ export default function SeriesPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                            <DropdownMenuItem asChild>
-                            <Link href={`/series/${encodeURIComponent(ticket.id)}`}>
+                            <Link href={`/airfare/${encodeURIComponent(ticket.id)}`}>
                               <Eye className="mr-2 h-4 w-4" />
                               View
                             </Link>
