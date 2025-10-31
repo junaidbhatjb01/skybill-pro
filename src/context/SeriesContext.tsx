@@ -7,7 +7,8 @@ export type StoredSeriesTicket = SeriesTicketFormValues & {
   id: string;
   createdAt: Date; 
   updatedAt: Date;
-  agencyId: string; // Keep for schema consistency, though not used for auth
+  agencyId: string;
+  initialSeats?: number;
 };
 
 interface SeriesContextType {
@@ -30,6 +31,7 @@ export const SeriesProvider = ({ children }: { children: ReactNode }) => {
       agencyId: 'local-user', // Placeholder
       createdAt: new Date(),
       updatedAt: new Date(),
+      initialSeats: ticket.seats,
     };
     setTickets(prevTickets => [...prevTickets, newTicket]);
   };

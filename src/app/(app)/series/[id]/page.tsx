@@ -199,8 +199,8 @@ export default function TicketDetailPage() {
                 <div><strong>Available Seats:</strong> {ticket.seats}</div>
                 <div><strong>Cost Price:</strong> ₹{ticket.costPrice.toLocaleString('en-IN')}</div>
                 <div><strong>Selling Price:</strong> ₹{ticket.sellingPrice.toLocaleString('en-IN')}</div>
-                <div className={profit_loss >= 0 ? 'text-green-600' : 'text-red-600'}>
-                    <strong>Profit/Loss:</strong> ₹{Math.abs(profit_loss).toLocaleString('en-IN')}
+                <div className={profitLoss >= 0 ? 'text-green-600' : 'text-red-600'}>
+                    <strong>Profit/Loss:</strong> ₹{Math.abs(profitLoss).toLocaleString('en-IN')}
                 </div>
             </div>
         </CardFooter>
