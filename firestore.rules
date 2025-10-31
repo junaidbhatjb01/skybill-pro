@@ -49,7 +49,7 @@ service cloud.firestore {
       // This rule is specifically crafted to support the client query: query(usersRef, where('agencyId', '==', adminUser.uid))
       allow list: if request.auth != null &&
                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
-                     request.query.where.agencyId == request.auth.uid;
+                     request.query.agencyId == request.auth.uid;
 
 
       // WRITE:
