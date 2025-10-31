@@ -1,3 +1,5 @@
+'use client';
+
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,10 +11,20 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, MoreVertical } from 'lucide-react';
 import Link from 'next/link';
+import { useAirfare } from '@/context/AirfareContext';
+import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export default function AirfarePage() {
+  const { tickets } = useAirfare();
+
   return (
     <div>
       <PageHeader title="Airfare Management" description="Manage your pre-purchased air tickets.">
@@ -41,11 +53,41 @@ export default function AirfarePage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center">
-                  No tickets added yet.
-                </TableCell>
-              </TableRow>
+              {tickets.length > 0 ? (
+                tickets.map((ticket, index) => (
+                  <TableRow key={index}>
+                    <TableCell>{ticket.airline}</TableCell>
+                    <TableCell>{ticket.ticketNumber}</TableCell>
+                    <TableCell>{new Date(ticket.purchaseDate).toLocaleDateString()}</TableCell>
+                    <TableCell>₹{ticket.costPrice.toLocaleString('en-IN')}</TableCell>
+                    <TableCell>₹{ticket.sellingPrice.toLocaleString('en-IN')}</TableCell>
+                    <TableCell>
+                       <Badge variant={ticket.status === 'available' ? 'default' : ticket.status === 'sold' ? 'secondary' : 'outline'}>
+                        {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                       <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem>Edit</DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-24 text-center">
+                    No tickets added yet.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

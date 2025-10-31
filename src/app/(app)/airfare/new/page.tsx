@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import { airfareTicketSchema, type AirfareTicketFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useAirfare } from '@/context/AirfareContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,6 +23,8 @@ import { Calendar } from '@/components/ui/calendar';
 export default function AddTicketPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { addTicket } = useAirfare();
+  
   const form = useForm<AirfareTicketFormValues>({
     resolver: zodResolver(airfareTicketSchema),
     defaultValues: {
@@ -31,9 +34,7 @@ export default function AddTicketPage() {
   });
 
   const onSubmit = async (values: AirfareTicketFormValues) => {
-    console.log(values);
-    // TODO: Implement actual submission to backend
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    addTicket(values);
     toast({
       title: 'Ticket Added',
       description: `Successfully added ticket #${values.ticketNumber}.`,
@@ -116,7 +117,7 @@ export default function AddTicketPage() {
                     <FormItem>
                       <FormLabel>Cost Price (INR)</FormLabel>
                       <FormControl>
-                        <Input type="number" placeholder="e.g., 5000" {...field} />
+                        <Input type="number" placeholder="e.g., 5000" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -129,7 +130,7 @@ export default function AddTicketPage() {
                     <FormItem>
                       <FormLabel>Selling Price (INR)</FormLabel>
                       <FormControl>
-                        <Input type="number" placeholder="e.g., 6500" {...field} />
+                        <Input type="number" placeholder="e.g., 6500" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

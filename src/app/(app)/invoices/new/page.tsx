@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import { invoiceSchema, type InvoiceFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useInvoices } from '@/context/InvoiceContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +24,8 @@ import { Separator } from '@/components/ui/separator';
 export default function CreateInvoicePage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { addInvoice } = useInvoices();
+  
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema),
     defaultValues: {
@@ -38,9 +41,7 @@ export default function CreateInvoicePage() {
   });
 
   const onSubmit = async (values: InvoiceFormValues) => {
-    console.log(values);
-    // TODO: Implement actual submission to backend
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    addInvoice(values);
     toast({
       title: 'Invoice Created',
       description: `Successfully created invoice for ${values.customer}.`,
@@ -192,7 +193,7 @@ export default function CreateInvoicePage() {
                         <FormItem>
                            <FormLabel className={cn(index !== 0 && "sr-only")}>Amount (INR)</FormLabel>
                           <FormControl>
-                            <Input type="number" {...field} placeholder="e.g., 1000" className="w-32" />
+                            <Input type="number" {...field} placeholder="e.g., 1000" className="w-32" onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
                           </FormControl>
                            <FormMessage />
                         </FormItem>

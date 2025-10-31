@@ -1,3 +1,5 @@
+'use client';
+
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,10 +11,20 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { PlusCircle, Download, Printer, Mail, MoreVertical } from 'lucide-react';
 import Link from 'next/link';
+import { useInvoices } from '@/context/InvoiceContext';
+import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export default function InvoicesPage() {
+  const { invoices } = useInvoices();
+
   return (
     <div>
       <PageHeader title="Invoices" description="Manage your customer invoices.">
@@ -40,11 +52,52 @@ export default function InvoicesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow>
-                <TableCell colSpan={6} className="text-center h-24">
-                  No invoices created yet.
-                </TableCell>
-              </TableRow>
+              {invoices.length > 0 ? (
+                invoices.map((invoice, index) => (
+                  <TableRow key={index}>
+                    <TableCell>INV-{String(index + 1).padStart(3, '0')}</TableCell>
+                    <TableCell>{invoice.customer}</TableCell>
+                    <TableCell>{new Date(invoice.invoiceDate).toLocaleDateString()}</TableCell>
+                    <TableCell className="text-right">
+                      ₹{invoice.items.reduce((acc, item) => acc + item.amount, 0).toLocaleString('en-IN')}
+                    </TableCell>
+                    <TableCell>
+                       <Badge variant={invoice.status === 'paid' ? 'default' : invoice.status === 'overdue' ? 'destructive' : 'secondary'}>
+                        {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                       <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem>
+                            <Download className="mr-2 h-4 w-4" />
+                            Download
+                          </DropdownMenuItem>
+                          <DropdownMenuItem>
+                            <Printer className="mr-2 h-4 w-4" />
+                            Print
+                          </DropdownMenuItem>
+                           <DropdownMenuItem>
+                            <Mail className="mr-2 h-4 w-4" />
+                            Send via Email
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center h-24">
+                    No invoices created yet.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>
