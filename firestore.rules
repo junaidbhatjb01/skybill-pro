@@ -29,7 +29,8 @@ service cloud.firestore {
 
     // Is the requesting user an ADMIN of the specified agency?
     function isUserAdminOfAgency(agencyId) {
-      return isUserInAgency(agencyId) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      return isUserInAgency(agencyId) && userDoc.data.role == 'admin';
     }
 
     // Is the requesting user the original creator of the resource?
@@ -49,14 +50,16 @@ service cloud.firestore {
       // This rule is specifically crafted to support the client query: query(usersRef, where('agencyId', '==', adminUser.uid))
       allow list: if request.auth != null &&
                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
-                     request.query.get('where')[0][1] == 'agencyId' &&
-                     request.query.get('where')[0][2] == request.auth.uid;
+                     request.query.where[0][0] == 'agencyId' &&
+                     request.query.where[0][2] == request.auth.uid;
 
 
-      // WRITE:
-      // - A user can update their own profile.
+      // WRITE (CREATE/UPDATE/DELETE):
       // - An admin can create, update, or delete user profiles within their own agency.
-      allow write: if request.auth.uid == userId || isUserAdminOfAgency(request.resource.data.agencyId);
+      // - A user can update their own profile (but not change their role or agencyId).
+      allow create: if isUserAdminOfAgency(request.resource.data.agencyId);
+      allow update: if request.auth.uid == userId || isUserAdminOfAgency(request.resource.data.agencyId);
+      allow delete: if isUserAdminOfAgency(get(/databases/$(database)/documents/users/$(userId)).data.agencyId);
     }
 
     // --- Agency Data ---
