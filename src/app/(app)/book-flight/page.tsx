@@ -19,7 +19,7 @@ import { useBookings } from '@/context/BookingContext';
 import { AppLogo } from '@/components/app-logo';
 
 import { PageHeader } from '@/components/page-header';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -239,6 +239,17 @@ export default function BookFlightPage() {
         returnDate: null,
     });
   }
+  
+  const importantInfo = [
+    "You must web check-in on the airline website and obtain a boarding pass.",
+    "Reach the terminal at least 2 hours prior to the departure for domestic flight and 4 hours prior to the departure of international flight.",
+    "For departure terminal please check with the airline first.",
+    "Date & Time is calculated based on the local time of the city/destination.",
+    "Use the Airline PNR for all Correspondence directly with the Airline.",
+    "For rescheduling/cancellation within 4 hours of the departure time contact the airline directly.",
+    "Your ability to travel is at the sole discretion of the airport authorities and we shall not be held responsible.",
+  ];
+
 
   const renderContent = () => {
     switch (bookingState.step) {
@@ -370,7 +381,7 @@ export default function BookFlightPage() {
                 <p className="text-muted-foreground">Your e-ticket has been generated.</p>
               </div>
 
-              <Card className="text-left bg-background/50 border-2 border-primary/50 shadow-lg" id="ticket-to-print">
+              <Card className="text-left bg-background/50 shadow-lg border" id="ticket-to-print">
                 <CardHeader className="bg-muted/30">
                   <div className="flex justify-between items-center">
                     <AppLogo />
@@ -433,6 +444,14 @@ export default function BookFlightPage() {
                       </div>
                     </div>
                 </CardContent>
+                 <CardFooter className="p-6 bg-muted/20">
+                    <div className="w-full">
+                        <h3 className="font-semibold text-sm mb-2">Important Information</h3>
+                        <ol className="list-decimal list-inside text-xs text-muted-foreground space-y-1">
+                            {importantInfo.map((info, index) => <li key={index}>{info}</li>)}
+                        </ol>
+                    </div>
+                </CardFooter>
               </Card>
 
               <div className="text-center space-x-2 no-print">

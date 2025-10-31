@@ -91,6 +91,16 @@ export default function TicketDetailPage() {
 
   const profitLoss = ticket.sellingPrice - ticket.costPrice;
 
+  const importantInfo = [
+    "You must web check-in on the airline website and obtain a boarding pass.",
+    "Reach the terminal at least 2 hours prior to the departure for domestic flight and 4 hours prior to the departure of international flight.",
+    "For departure terminal please check with the airline first.",
+    "Date & Time is calculated based on the local time of the city/destination.",
+    "Use the Airline PNR for all Correspondence directly with the Airline.",
+    "For rescheduling/cancellation within 4 hours of the departure time contact the airline directly.",
+    "Your ability to travel is at the sole discretion of the airport authorities and we shall not be held responsible.",
+  ];
+
   return (
     <div className="print-container">
       <PageHeader title="Ticket Details" description={`Information for ticket #${ticket.ticketNumber}`} >
@@ -210,6 +220,14 @@ export default function TicketDetailPage() {
                 <p className="text-xs font-mono text-muted-foreground mt-4">{ticket.id}</p>
             </div>
         </div>
+
+        <div className="p-6 border-t">
+          <h3 className="font-semibold text-sm mb-2">Important Information</h3>
+          <ol className="list-decimal list-inside text-xs text-muted-foreground space-y-1">
+            {importantInfo.map((info, index) => <li key={index}>{info}</li>)}
+          </ol>
+        </div>
+        
         <CardFooter className="p-4 bg-muted/20 text-xs text-muted-foreground text-center no-print">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full">
                 <div><strong>Available Seats:</strong> {ticket.seats}</div>
