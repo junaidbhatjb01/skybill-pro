@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle, MoreVertical, Eye } from 'lucide-react';
+import { PlusCircle, MoreVertical, Eye, PlaneTakeoff, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useAirfare } from '@/context/AirfareContext';
 import { Badge } from '@/components/ui/badge';
@@ -44,10 +44,10 @@ export default function AirfarePage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Airline</TableHead>
-                <TableHead>Ticket #</TableHead>
-                <TableHead>Purchase Date</TableHead>
+                <TableHead>Sector</TableHead>
+                <TableHead>Timings</TableHead>
+                <TableHead>Seats</TableHead>
                 <TableHead>Cost Price</TableHead>
-                <TableHead>Selling Price</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -56,15 +56,16 @@ export default function AirfarePage() {
               {tickets.length > 0 ? (
                 tickets.map((ticket, index) => (
                   <TableRow key={index}>
-                    <TableCell>{ticket.airline}</TableCell>
                     <TableCell>
                        <Link href={`/airfare/${index}`} className="font-medium text-primary hover:underline">
-                        {ticket.ticketNumber}
+                        {ticket.airline}
                       </Link>
+                      <div className="text-xs text-muted-foreground">{ticket.ticketNumber}</div>
                     </TableCell>
-                    <TableCell>{new Date(ticket.purchaseDate).toLocaleDateString()}</TableCell>
+                    <TableCell>{ticket.sector}</TableCell>
+                    <TableCell>{ticket.departureTime} - {ticket.arrivalTime}</TableCell>
+                    <TableCell>{ticket.seats}</TableCell>
                     <TableCell>₹{ticket.costPrice.toLocaleString('en-IN')}</TableCell>
-                    <TableCell>₹{ticket.sellingPrice.toLocaleString('en-IN')}</TableCell>
                     <TableCell>
                        <Badge variant={ticket.status === 'available' ? 'default' : ticket.status === 'sold' ? 'secondary' : 'outline'}>
                         {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}

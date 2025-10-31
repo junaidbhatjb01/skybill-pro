@@ -29,6 +29,10 @@ export const airfareTicketSchema = z.object({
   costPrice: z.coerce.number().min(0, 'Cost price must be non-negative.'),
   sellingPrice: z.coerce.number().min(0, 'Selling price must be non-negative.'),
   status: z.enum(['available', 'sold', 'refunded']),
+  sector: z.string().min(1, "Sector is required."),
+  departureTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Invalid time format (HH:MM)"),
+  arrivalTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Invalid time format (HH:MM)"),
+  seats: z.coerce.number().int().min(0, "Seat count must be non-negative."),
 });
 
 export type AirfareTicketFormValues = z.infer<typeof airfareTicketSchema>;
