@@ -47,7 +47,7 @@ service cloud.firestore {
       // LIST:
       // - Admins can list all users belonging to their agency.
       // This rule is specifically crafted to support the client query: query(usersRef, where('agencyId', '==', adminUser.uid))
-      allow list: if isUserAdminOfAgency(request.query.where[2]);
+      allow list: if isUserAdminOfAgency(request.query.where.agencyId);
 
 
       // WRITE:
