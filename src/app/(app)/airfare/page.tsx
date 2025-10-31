@@ -17,7 +17,7 @@ export default function AirfarePage() {
     <div>
       <PageHeader title="Airfare Management" description="Manage your pre-purchased air tickets.">
         <Button asChild>
-          <Link href="#">
+          <Link href="/airfare/new">
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Ticket
           </Link>

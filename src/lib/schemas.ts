@@ -12,3 +12,36 @@ export const flightBookingSchema = z.object({
 });
 
 export type FlightBookingFormValues = z.infer<typeof flightBookingSchema>;
+
+export const customerSchema = z.object({
+  name: z.string().min(1, 'Name is required.'),
+  contact: z.string().min(1, 'Contact number is required.'),
+  email: z.string().email('Invalid email address.'),
+  passportNumber: z.string().optional(),
+});
+
+export type CustomerFormValues = z.infer<typeof customerSchema>;
+
+export const airfareTicketSchema = z.object({
+  airline: z.string().min(1, 'Airline is required.'),
+  ticketNumber: z.string().min(1, 'Ticket number is required.'),
+  purchaseDate: z.date({ required_error: 'Purchase date is required.' }),
+  costPrice: z.coerce.number().min(0, 'Cost price must be non-negative.'),
+  sellingPrice: z.coerce.number().min(0, 'Selling price must be non-negative.'),
+  status: z.enum(['available', 'sold', 'refunded']),
+});
+
+export type AirfareTicketFormValues = z.infer<typeof airfareTicketSchema>;
+
+export const invoiceSchema = z.object({
+  customer: z.string().min(1, 'Customer is required.'),
+  invoiceDate: z.date({ required_error: 'Invoice date is required.' }),
+  dueDate: z.date({ required_error: 'Due date is required.' }),
+  items: z.array(z.object({
+    description: z.string().min(1, 'Description is required.'),
+    amount: z.coerce.number().min(0, 'Amount must be non-negative.'),
+  })).min(1, 'At least one item is required.'),
+  status: z.enum(['draft', 'sent', 'paid', 'overdue']),
+});
+
+export type InvoiceFormValues = z.infer<typeof invoiceSchema>;

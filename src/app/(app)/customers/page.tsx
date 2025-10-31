@@ -17,7 +17,7 @@ export default function CustomersPage() {
     <div>
       <PageHeader title="Customers" description="Manage your customer database.">
         <Button asChild>
-          <Link href="#">
+          <Link href="/customers/new">
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Customer
           </Link>

@@ -17,7 +17,7 @@ export default function InvoicesPage() {
     <div>
       <PageHeader title="Invoices" description="Manage your customer invoices.">
         <Button asChild>
-          <Link href="#">
+          <Link href="/invoices/new">
             <PlusCircle className="mr-2 h-4 w-4" />
             Create Invoice
           </Link>
