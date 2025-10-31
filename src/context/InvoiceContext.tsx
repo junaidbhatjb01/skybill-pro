@@ -1,14 +1,17 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { InvoiceFormValues } from '@/lib/schemas';
 import { useInventory } from '@/context/InventoryContext';
+import { useUser } from '@/firebase';
 
 const INVOICES_STORAGE_KEY = 'skybill_invoices';
 
 export type StoredInvoice = InvoiceFormValues & { 
   id: string;
   agencyId: string;
+  creatorId: string; // ID of the user who created it
   createdAt: string; // Stored as ISO string
   invoiceDate: string; // Stored as ISO string
   dueDate?: string; // Stored as ISO string
@@ -26,6 +29,7 @@ export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
   const [invoices, setInvoices] = useState<StoredInvoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { inventory, updateInventoryItemQuantity } = useInventory();
+  const { user } = useUser();
 
   useEffect(() => {
     try {
@@ -51,6 +55,9 @@ export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
   }, [invoices, isLoading]);
 
   const addInvoice = async (invoice: InvoiceFormValues) => {
+    if (!user) {
+      throw new Error("No user logged in to create an invoice.");
+    }
     if (!inventory) {
       throw new Error('Goods are not available.');
     }
@@ -71,7 +78,8 @@ export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
     const newInvoice: StoredInvoice = {
       ...invoice,
       id: crypto.randomUUID(),
-      agencyId: 'local-user',
+      agencyId: 'local-user', // This should be replaced with the actual agencyId
+      creatorId: user.uid, // Set the creator's ID
       createdAt: new Date().toISOString(),
       invoiceDate: invoice.invoiceDate.toISOString(),
       dueDate: invoice.dueDate?.toISOString(),
@@ -94,3 +102,5 @@ export const useInvoices = () => {
   }
   return context;
 };
+
+    

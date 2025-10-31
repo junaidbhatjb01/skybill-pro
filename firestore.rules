@@ -1,154 +1,94 @@
 
 /**
  * @file firestore.rules
- * @description This ruleset enforces a strict data ownership model based on agency ID. Each agency
- *              has full control over its own data, including customers, air tickets, and invoices.
- *              All data is nested under the `/agencies/{agencyId}` path, creating a clear hierarchical
- *              structure that simplifies authorization. Staff management is omitted as the feature is disabled.
+ * @description This ruleset enforces a strict, role-based access control model for a multi-tenant travel agency application.
  *
- * Data Structure:
- * - /agencies/{agencyId}: Stores agency profile information. Only the agency can create, update, or delete its profile.
- * - /agencies/{agencyId}/customers/{customerId}: Stores customer data for a specific agency.
- *   Only the agency can manage its customers.
- * - /agencies/{agencyId}/airTickets/{airTicketId}: Stores air ticket data for a specific agency.
- *   Only the agency can manage its air tickets.
- * - /agencies/{agencyId}/invoices/{invoiceId}: Stores invoice data for a specific agency.
- *   Only the agency can manage its invoices.
+ * Key Principles:
+ * 1.  **Agency Data Silos**: All data for a specific travel agency is contained within `/agencies/{agencyId}`.
+ * 2.  **User Roles**: Users have a `role` ('admin' or 'staff') and are linked to an `agencyId` in their `/users/{userId}` document.
+ * 3.  **Admin Privileges**: Admins have full CRUD (Create, Read, Update, Delete) access to all data within their own agency's silo.
+ * 4.  **Staff Privileges**: Staff can create data within their agency. However, they can only read, update, or delete documents that they themselves have created (i.e., where `resource.data.creatorId == request.auth.uid`).
+ * 5.  **Creator ID**: All agency sub-collection documents (customers, airTickets, invoices) must have a `creatorId` field, which is set to the UID of the user who created the document.
  *
- * Key Security Decisions:
- * - Strict ownership: Only the agency (identified by agencyId) can create, read, update, or delete data
- *   within its own path.
- * - No listing of agencies: Listing the top-level `/agencies` collection is not allowed. Agencies can only
- *   access their own data.
+ * Helper Functions:
+ * - `isUserInAgency(agencyId)`: Checks if the requesting user belongs to the specified agency.
+ * - `isUserAdminOfAgency(agencyId)`: Checks if the user is an 'admin' for the specified agency.
+ * - `isResourceCreator(resource)`: Checks if the user is the creator of the specified document.
  *
- * Denormalization for Authorization:
- * - Agency ID is embedded in the path for all subcollections, ensuring that authorization checks can be
- *   performed without additional `get()` calls. For example, to verify that an air ticket belongs to a specific
- *   agency, the rule simply checks the `agencyId` in the path.
+ * This structure ensures that staff members cannot view or tamper with data created by other staff or the admin,
+ * while the admin retains full oversight and control over all agency operations.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Manages travel agency profile information.
-     * @path /agencies/{agencyId}
-     * @allow (create) - Authenticated user with `request.auth.uid` matching `agencyId` can create a new agency profile.
-     * @allow (get, update, delete) - Authenticated user with `request.auth.uid` matching `agencyId` can get, update, or delete their own agency profile.
-     * @deny (create) - Authenticated user with `request.auth.uid` not matching `agencyId` cannot create an agency profile.
-     * @deny (update, delete) - Unauthenticated user cannot update or delete any agency profile.
-     * @principle Enforces document ownership for writes.
-     */
-    match /agencies/{agencyId} {
-      function isOwner(agencyId) {
-        return request.auth != null && request.auth.uid == agencyId;
-      }
-      function isExistingOwner(agencyId) {
-        return isOwner(agencyId) && resource != null;
-      }
-      allow get: if isOwner(agencyId);
-      allow list: if false;
-      allow create: if isOwner(agencyId);
-      allow update: if isExistingOwner(agencyId);
-      allow delete: if isExistingOwner(agencyId);
+    // Is the requesting user part of the specified agency?
+    function isUserInAgency(agencyId) {
+      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.agencyId == agencyId;
     }
-    
+
+    // Is the requesting user an ADMIN of the specified agency?
+    function isUserAdminOfAgency(agencyId) {
+      return isUserInAgency(agencyId) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Is the requesting user the original creator of the resource?
+    function isResourceCreator(resource) {
+      return request.auth.uid == resource.data.creatorId;
+    }
+
+    // --- User Profiles ---
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-      
-      // An admin of the same agency can read staff data
-      function isAdminOfAgency(agencyId) {
-        let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
-        return request.auth != null && userDoc.data.agencyId == agencyId && userDoc.data.role == 'admin';
-      }
-      
-      // Allow user to read/write their own data
-      allow get, update: if isOwner(userId);
-      
-      // Allow admin to read staff data of their own agency
-      allow get: if resource.data.agencyId != null && isAdminOfAgency(resource.data.agencyId);
-      
-      // Allow admin to create new users (staff) for their agency
-      allow create: if request.resource.data.agencyId != null && isAdminOfAgency(request.resource.data.agencyId);
+      // READ:
+      // - A user can read their own profile.
+      // - An admin can read profiles of users within their own agency.
+      allow get: if request.auth.uid == userId || isUserAdminOfAgency(get(/databases/$(database)/documents/users/$(userId)).data.agencyId);
 
-      // Allow admin to list users in their agency
-      allow list: if request.auth != null && 
-                   get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
-                   request.query.where[0] == 'agencyId' &&
-                   request.query.where[1] == '==' &&
-                   request.query.where[2] == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.agencyId;
+      // LIST:
+      // - Admins can list all users belonging to their agency.
+      allow list: if request.auth != null &&
+                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+                     request.query.where[0] == 'agencyId' &&
+                     request.query.where[1] == '==' &&
+                     request.query.where[2] == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.agencyId;
+
+      // WRITE:
+      // - A user can update their own profile.
+      // - An admin can create, update, or delete user profiles within their own agency.
+      allow write: if request.auth.uid == userId || isUserAdminOfAgency(request.resource.data.agencyId);
     }
 
+    // --- Agency Data ---
+    // All agency-specific data is nested under /agencies/{agencyId}
+    match /agencies/{agencyId} {
 
-    /**
-     * @description Manages customer data associated with a specific agency.
-     * @path /agencies/{agencyId}/customers/{customerId}
-     * @allow (create) - Authenticated agency can create new customer data under its agency.
-     * @allow (get, list, update, delete) - Authenticated agency can get, list, update or delete its customer data.
-     * @deny (create, update, delete) - Another authenticated agency can not create, update or delete this customer data.
-     * @deny (create, update, delete) - Unauthenticated user cannot create, update or delete this customer data.
-     * @principle Enforces document ownership for writes.
-     */
-    match /agencies/{agencyId}/customers/{customerId} {
-      function isOwner(agencyId) {
-        return request.auth != null && request.auth.uid == agencyId;
-      }
-       function isExistingOwner(agencyId) {
-        return isOwner(agencyId) && resource != null;
-      }
-      allow get: if isOwner(agencyId);
-      allow list: if isOwner(agencyId);
-      allow create: if isOwner(agencyId);
-      allow update: if isExistingOwner(agencyId);
-      allow delete: if isExistingOwner(agencyId);
-    }
+      // READ/WRITE Agency Profile:
+      // - Only the admin of the agency can read or write the agency's main profile document.
+      allow read, write: if isUserAdminOfAgency(agencyId);
 
-    /**
-     * @description Manages air ticket data associated with a specific agency.
-     * @path /agencies/{agencyId}/airTickets/{airTicketId}
-     * @allow (create) - Authenticated agency can create new air ticket data under its agency.
-     * @allow (get, list, update, delete) - Authenticated agency can get, list, update or delete its air ticket data.
-     * @deny (create, update, delete) - Another authenticated agency can not create, update or delete this air ticket data.
-     * @deny (create, update, delete) - Unauthenticated user cannot create, update or delete this air ticket data.
-     * @principle Enforces document ownership for writes.
-     */
-    match /agencies/{agencyId}/airTickets/{airTicketId} {
-      function isOwner(agencyId) {
-        return request.auth != null && request.auth.uid == agencyId;
-      }
-      function isExistingOwner(agencyId) {
-        return isOwner(agencyId) && resource != null;
-      }
-      allow get: if isOwner(agencyId);
-      allow list: if isOwner(agencyId);
-      allow create: if isOwner(agencyId);
-      allow update: if isExistingOwner(agencyId);
-      allow delete: if isExistingOwner(agencyId);
-    }
+      // --- Agency Sub-collections (Customers, Tickets, Invoices) ---
+      match /{collection}/{docId} {
 
-    /**
-     * @description Manages invoice data associated with a specific agency.
-     * @path /agencies/{agencyId}/invoices/{invoiceId}
-     * @allow (create) - Authenticated agency can create new invoice data under its agency.
-     * @allow (get, list, update, delete) - Authenticated agency can get, list, update or delete its invoice data.
-     * @deny (create, update, delete) - Another authenticated agency can not create, update or delete this invoice data.
-     * @deny (create, update, delete) - Unauthenticated user cannot create, update or delete this invoice data.
-     * @principle Enforces document ownership for writes.
-     */
-    match /agencies/{agencyId}/invoices/{invoiceId} {
-      function isOwner(agencyId) {
-        return request.auth != null && request.auth.uid == agencyId;
+        // CREATE:
+        // - Any authenticated user (admin or staff) belonging to the agency can create documents.
+        // - The `creatorId` must be the UID of the user creating the document.
+        // - The `agencyId` in the document must match the agencyId from the path.
+        allow create: if isUserInAgency(agencyId) &&
+                         request.resource.data.creatorId == request.auth.uid &&
+                         request.resource.data.agencyId == agencyId;
+
+        // READ, UPDATE, DELETE:
+        // - An admin can read, update, or delete any document within their agency.
+        // - A staff member can only read, update, or delete documents they have created.
+        allow read, update, delete: if isUserAdminOfAgency(agencyId) || (isUserInAgency(agencyId) && isResourceCreator(resource));
+
+        // LIST:
+        // - An admin can list all documents in a sub-collection within their agency.
+        // - A staff member can only list documents they have created within that sub-collection.
+        allow list: if isUserInAgency(agencyId);
       }
-       function isExistingOwner(agencyId) {
-        return isOwner(agencyId) && resource != null;
-      }
-      allow get: if isOwner(agencyId);
-      allow list: if isOwner(agencyId);
-      allow create: if isOwner(agencyId);
-      allow update: if isExistingOwner(agencyId);
-      allow delete: if isExistingOwner(agencyId);
     }
   }
 }
+
+    

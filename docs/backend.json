@@ -85,6 +85,10 @@
           "type": "string",
           "description": "Reference to Agency. (Relationship: Agency 1:N Customer)"
         },
+        "creatorId": {
+          "type": "string",
+          "description": "The UID of the user (admin or staff) who created this customer record."
+        },
         "name": {
           "type": "string",
           "description": "Name of the customer."
@@ -106,6 +110,7 @@
       "required": [
         "id",
         "agencyId",
+        "creatorId",
         "name"
       ]
     },
@@ -122,6 +127,10 @@
         "agencyId": {
           "type": "string",
           "description": "Reference to Agency. (Relationship: Agency 1:N AirTicket)"
+        },
+        "creatorId": {
+          "type": "string",
+          "description": "The UID of the user (admin or staff) who created this ticket record."
         },
         "customerId": {
           "type": "string",
@@ -156,6 +165,7 @@
       "required": [
         "id",
         "agencyId",
+        "creatorId",
         "customerId",
         "airline",
         "ticketNumber",
@@ -178,6 +188,10 @@
         "agencyId": {
           "type": "string",
           "description": "Reference to Agency. (Relationship: Agency 1:N Invoice)"
+        },
+        "creatorId": {
+          "type": "string",
+          "description": "The UID of the user (admin or staff) who created this invoice."
         },
         "customerId": {
           "type": "string",
@@ -207,6 +221,7 @@
       "required": [
         "id",
         "agencyId",
+        "creatorId",
         "customerId",
         "invoiceNumber",
         "invoiceDate",
@@ -318,3 +333,5 @@
     "reasoning": "The Firestore structure is designed to manage travel agency data, including agencies, customers, air tickets, and invoices. It prioritizes authorization independence by using path-based ownership for agency-owned data, and denormalization where necessary. The structure allows for secure list operations (QAPs) by segregating data based on ownership, specifically using the agency ID as the primary organizational key.  Each agency will have its own set of customers, air tickets and invoices. Staff management is omitted as the feature is disabled.\n\n*   **/agencies/{agencyId}**: Stores agency profile information. This is the top-level collection. The `agencyId` is used to organize other data related to the agency.\n*   **/agencies/{agencyId}/customers/{customerId}**: Stores customer data specific to an agency. The `customerId` is used to uniquely identify each customer.\n*   **/agencies/{agencyId}/airTickets/{airTicketId}**: Stores air ticket data specific to an agency. The `airTicketId` is used to uniquely identify each air ticket.\n*   **/agencies/{agencyId}/invoices/{invoiceId}**: Stores invoice data specific to an agency. The `invoiceId` is used to uniquely identify each invoice.\n\nThis design enforces clear ownership and avoids hierarchical authorization dependencies.  Rules will be structured to ensure that only authenticated users can access data within their respective agency's paths. The segregation of data by agency ID ensures that list operations can be securely performed, as rules can easily filter based on the `agencyId`."
   }
 }
+
+    

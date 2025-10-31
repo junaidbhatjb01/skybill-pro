@@ -77,16 +77,16 @@ export default function SettingsPage() {
   });
 
   const fetchStaff = React.useCallback(async () => {
-    if (!adminUser || !firestore) return;
+    if (!adminUser?.uid || !firestore) return;
     setIsStaffLoading(true);
     try {
       const usersRef = collection(firestore, 'users');
-      // Corrected query to fetch staff for the current admin's agency
+      // Query for users that belong to the current admin's agency
       const q = query(usersRef, where('agencyId', '==', adminUser.uid));
       const querySnapshot = await getDocs(q);
       const staffList: UserData[] = [];
       querySnapshot.forEach((doc) => {
-        // We only want to list staff, not the admin themselves.
+        // Exclude the admin from the staff list
         if (doc.id !== adminUser.uid) {
           staffList.push({ id: doc.id, ...doc.data() } as UserData);
         }
@@ -104,17 +104,13 @@ export default function SettingsPage() {
     }
   }, [adminUser, firestore, toast]);
 
-
   React.useEffect(() => {
     settingsForm.reset(settings);
   }, [settings, settingsForm]);
   
   React.useEffect(() => {
-    // Fetch staff when the admin user is available
-    if (adminUser) {
-      fetchStaff();
-    }
-  }, [adminUser, fetchStaff]);
+    fetchStaff();
+  }, [fetchStaff]);
 
 
   const onSettingsSubmit = (values: AgencySettingsFormValues) => {
@@ -132,19 +128,17 @@ export default function SettingsPage() {
     }
 
     try {
-      // This is still a simplified flow. A real app would use a Cloud Function
-      // to handle user creation securely and check for existing users.
-      
       // Step 1: Create the user in Firebase Authentication.
+      // This is necessary so they can log in.
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const newStaffUser = userCredential.user;
 
-      // Step 2: Create the user document in Firestore.
+      // Step 2: Create the user document in Firestore with role and agencyId.
       const newUserDoc = {
         name: values.name,
         email: values.email,
         role: values.role,
-        agencyId: adminUser.uid, // Associate with the admin's agency
+        agencyId: adminUser.uid, // Associate staff with the admin's agency
       };
       await setDoc(doc(firestore, "users", newStaffUser.uid), newUserDoc);
       

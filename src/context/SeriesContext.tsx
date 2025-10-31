@@ -3,6 +3,7 @@
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { SeriesTicketFormValues } from '@/lib/schemas';
+import { useUser } from '@/firebase';
 
 const TICKETS_STORAGE_KEY = 'skybill_tickets';
 
@@ -11,6 +12,7 @@ export type StoredSeriesTicket = SeriesTicketFormValues & {
   createdAt: string; // Stored as ISO string
   updatedAt: string; // Stored as ISO string
   agencyId: string;
+  creatorId: string; // ID of the user who created it
   initialSeats?: number;
   purchaseDate: string; // Stored as ISO string
 };
@@ -27,6 +29,7 @@ const SeriesContext = createContext<SeriesContextType | undefined>(undefined);
 export const SeriesProvider = ({ children }: { children: ReactNode }) => {
   const [tickets, setTickets] = useState<StoredSeriesTicket[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { user } = useUser();
 
   useEffect(() => {
     try {
@@ -53,10 +56,15 @@ export const SeriesProvider = ({ children }: { children: ReactNode }) => {
 
 
   const addTicket = (ticket: SeriesTicketFormValues) => {
+    if (!user) {
+      console.error("No user logged in to create a ticket.");
+      return;
+    }
     const newTicket: StoredSeriesTicket = {
       ...ticket,
       id: crypto.randomUUID(),
-      agencyId: 'local-user', // Placeholder
+      agencyId: 'local-user', // This should be replaced with the actual agencyId
+      creatorId: user.uid, // Set the creator's ID
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       purchaseDate: ticket.purchaseDate.toISOString(),
@@ -100,3 +108,5 @@ export const useSeries = () => {
   }
   return context;
 };
+
+    
