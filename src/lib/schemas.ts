@@ -22,6 +22,13 @@ export const passengerDetailsSchema = z.object({
 
 export type PassengerDetailsFormValues = z.infer<typeof passengerDetailsSchema>;
 
+// New schema for the multi-passenger form
+export const passengersFormSchema = z.object({
+  passengers: z.array(passengerDetailsSchema).min(1, 'At least one passenger is required.'),
+});
+export type PassengersFormValues = z.infer<typeof passengersFormSchema>;
+
+
 export const customerSchema = z.object({
   name: z.string().min(1, 'Name is required.'),
   contact: z.string().min(1, 'Contact number is required.'),
@@ -36,6 +43,7 @@ export const airfareTicketSchema = z.object({
   ticketNumber: z.string().min(1, 'Ticket number is required.'),
   purchaseDate: z.date({ required_error: 'Purchase date is required.' }),
   costPrice: z.coerce.number().min(0, 'Cost price must be non-negative.'),
+  markup: z.coerce.number().min(0, 'Markup must be non-negative.').optional().default(0),
   sellingPrice: z.coerce.number().min(0, 'Selling price must be non-negative.'),
   status: z.enum(['available', 'sold', 'refunded']),
   sector: z.string().min(1, "Sector is required.").transform(val => val.toUpperCase()),

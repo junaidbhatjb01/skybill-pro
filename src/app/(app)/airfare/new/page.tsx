@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { CalendarIcon, Loader2, PlusCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
+import { useEffect } from 'react';
 
 import { airfareTicketSchema, type AirfareTicketFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
@@ -31,8 +32,19 @@ export default function AddTicketPage() {
       status: 'available',
       purchaseDate: new Date(),
       seats: 1,
+      costPrice: 0,
+      markup: 0,
+      sellingPrice: 0,
     },
   });
+
+  const costPrice = form.watch('costPrice');
+  const markup = form.watch('markup');
+
+  useEffect(() => {
+    const newSellingPrice = (costPrice || 0) + (markup || 0);
+    form.setValue('sellingPrice', newSellingPrice);
+  }, [costPrice, markup, form]);
 
   const onSubmit = async (values: AirfareTicketFormValues) => {
     addTicket(values);
@@ -168,7 +180,7 @@ export default function AddTicketPage() {
                     />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                 <FormField
                   control={form.control}
                   name="costPrice"
@@ -184,12 +196,25 @@ export default function AddTicketPage() {
                 />
                 <FormField
                   control={form.control}
+                  name="markup"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Markup (INR)</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="e.g., 500" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
                   name="sellingPrice"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Selling Price (INR)</FormLabel>
                       <FormControl>
-                        <Input type="number" placeholder="e.g., 6500" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
+                        <Input type="number" placeholder="e.g., 6500" {...field} readOnly className="bg-muted" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
