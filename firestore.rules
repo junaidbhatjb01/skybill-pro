@@ -53,12 +53,10 @@ service cloud.firestore {
         
       // LIST: Admins can list users if they are querying by their own agencyId.
       // This rule is attached to the collection, not the individual document.
+      allow list: if request.query.where.agencyId == request.auth.uid &&
+                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
     
-    match /users/{userId} {
-        allow list: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' && request.query.where.agencyId == request.auth.uid;
-    }
-
     // --- Agency Data ---
     // All agency-specific data is nested under /agencies/{agencyId}
     match /agencies/{agencyId} {
