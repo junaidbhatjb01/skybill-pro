@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { format } from 'date-fns';
 import { useState } from 'react';
-import { CalendarIcon, Loader2, PlaneTakeoff, Send } from 'lucide-react';
+import { CalendarIcon, Loader2, Plane, PlaneTakeoff, Send } from 'lucide-react';
 
 import { airfareBookingTool, type AirfareBookingToolOutput } from '@/ai/flows/airfare-booking-tool';
 import { flightBookingSchema, type FlightBookingFormValues } from '@/lib/schemas';
