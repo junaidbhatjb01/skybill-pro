@@ -29,7 +29,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import {
   Select,
@@ -80,7 +79,9 @@ export default function SettingsPage() {
     setIsStaffLoading(true);
     try {
       const usersRef = collection(firestore, 'users');
-      const q = query(usersRef, where('agencyId', '==', adminUser.uid));
+      // A user can be an admin of their own agency, or staff of another.
+      // We will only show staff members they have added.
+      const q = query(usersRef, where('agencyId', '==', adminUser.uid), where('role', '==', 'staff'));
       const querySnapshot = await getDocs(q);
       const staffList: UserData[] = [];
       querySnapshot.forEach((doc) => {
@@ -98,6 +99,7 @@ export default function SettingsPage() {
       setIsStaffLoading(false);
     }
   }, [adminUser, firestore, toast]);
+
 
   React.useEffect(() => {
     settingsForm.reset(settings);
@@ -117,41 +119,12 @@ export default function SettingsPage() {
   };
 
   const onStaffSubmit = async (values: StaffFormValues) => {
-    if (!adminUser) {
-        toast({ variant: 'destructive', title: 'Authentication Error', description: 'Admin user not found.' });
-        return;
-    }
-
-    try {
-        // This is a temporary auth instance to create the user, then we'll sign back in as admin.
-        // This is a simplified approach. A better one would use backend functions.
-        const { user: newStaffUser } = await createUserWithEmailAndPassword(auth, values.email, values.password);
-
-        await setDoc(doc(firestore, "users", newStaffUser.uid), {
-            name: values.name,
-            email: values.email,
-            role: values.role,
-            agencyId: adminUser.uid, // All staff are under the currently logged-in admin's agency
-        });
-        
-        toast({
-            title: "Staff Added",
-            description: `${values.name} has been added to your agency.`
-        });
-        
-        // Refresh staff list
-        fetchStaff();
-        setIsAddStaffDialogOpen(false);
-        staffForm.reset();
-
-    } catch (error: any) {
-        console.error("Failed to add staff:", error);
-        toast({
-            variant: "destructive",
-            title: "Failed to add staff",
-            description: error.message || "An unexpected error occurred."
-        });
-    }
+    // This functionality is disabled pending backend function implementation.
+    toast({
+        variant: "destructive",
+        title: "Feature Disabled",
+        description: "Adding staff requires a secure backend function which is not yet implemented."
+    });
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, fieldName: 'logo' | 'qrCodeImage') => {
@@ -203,9 +176,9 @@ export default function SettingsPage() {
       <Tabs defaultValue="profile">
         <TabsList className="grid w-full grid-cols-4 max-w-2xl">
           <TabsTrigger value="profile">Agency Profile</TabsTrigger>
-          <TabsTrigger value="payment">Bank & Payment</TabsTrigger>
+          <TabsTrigger value="payment">Bank &amp; Payment</TabsTrigger>
           <TabsTrigger value="staff">Staff Accounts</TabsTrigger>
-          <TabsTrigger value="backup">Backup & Restore</TabsTrigger>
+          <TabsTrigger value="backup">Backup &amp; Restore</TabsTrigger>
         </TabsList>
         <TabsContent value="profile">
           <Form {...settingsForm}>
@@ -317,7 +290,7 @@ export default function SettingsPage() {
               <form onSubmit={settingsForm.handleSubmit(onSettingsSubmit)} className="space-y-8">
                 <Card>
                     <CardHeader>
-                      <CardTitle>Bank & Payment Details</CardTitle>
+                      <CardTitle>Bank &amp; Payment Details</CardTitle>
                       <CardDescription>This information will appear on invoices.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
@@ -410,92 +383,12 @@ export default function SettingsPage() {
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle>Staff Management</CardTitle>
-                <CardDescription>Add or remove staff accounts for your agency.</CardDescription>
+                <CardDescription>Staff management requires a backend. This feature is currently disabled.</CardDescription>
               </div>
-              <Dialog open={isAddStaffDialogOpen} onOpenChange={setIsAddStaffDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Staff
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add New Staff Member</DialogTitle>
-                    <DialogDescription>
-                      Create a new account for a staff member. They will be able to log in with the email and password you provide.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <Form {...staffForm}>
-                    <form onSubmit={staffForm.handleSubmit(onStaffSubmit)} className="space-y-4">
-                       <FormField
-                          control={staffForm.control}
-                          name="name"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Full Name</FormLabel>
-                              <FormControl>
-                                <Input placeholder="John Doe" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                       <FormField
-                          control={staffForm.control}
-                          name="email"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Email</FormLabel>
-                              <FormControl>
-                                <Input type="email" placeholder="staff@example.com" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={staffForm.control}
-                          name="password"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Password</FormLabel>
-                              <FormControl>
-                                <Input type="password" placeholder="••••••••" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                            control={staffForm.control}
-                            name="role"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Role</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select a role" />
-                                    </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                    <SelectItem value="staff">Staff</SelectItem>
-                                    <SelectItem value="admin">Admin</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                      <Button type="submit" className="w-full" disabled={staffForm.formState.isSubmitting}>
-                        {staffForm.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                        Create Account
-                      </Button>
-                    </form>
-                  </Form>
-                </DialogContent>
-              </Dialog>
+               <Button disabled={true}>
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Add Staff
+                </Button>
             </CardHeader>
             <CardContent>
               <Table>
@@ -521,7 +414,7 @@ export default function SettingsPage() {
                         <TableCell>{member.email}</TableCell>
                         <TableCell>{member.role}</TableCell>
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="icon" disabled>
+                          <Button variant="ghost" size="icon" disabled={true}>
                             <MoreVertical className="h-4 w-4" />
                           </Button>
                         </TableCell>
@@ -542,7 +435,7 @@ export default function SettingsPage() {
         <TabsContent value="backup">
           <Card>
             <CardHeader>
-              <CardTitle>Backup & Restore</CardTitle>
+              <CardTitle>Backup &amp; Restore</CardTitle>
               <CardDescription>Export all your application data to a file, or restore it from a backup.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
