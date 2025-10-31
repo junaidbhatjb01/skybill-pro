@@ -1,4 +1,3 @@
-
 /**
  * @file firestore.rules
  * @description This ruleset enforces a strict, role-based access control model for a multi-tenant travel agency application.
@@ -53,8 +52,8 @@ service cloud.firestore {
       allow delete: if isUserAdminOfAgency(get(/databases/$(database)/documents/users/$(userId)).data.agencyId);
         
       // LIST: An admin can list users if they are querying by their own agencyId.
-      // This rule is validated against the query itself, not by performing another `get`.
-      allow list: if request.query.where.agencyId == request.auth.uid;
+      // This rule is validated against the query itself.
+       allow list: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' && request.query.where.agencyId == request.auth.uid;
     }
     
     // --- Agency Data ---
