@@ -104,3 +104,15 @@ export const inventoryItemSchema = z.object({
 });
 
 export type InventoryItemFormValues = z.infer<typeof inventoryItemSchema>;
+
+export const bookingSchema = z.object({
+  ticketId: z.string(),
+  passengers: z.array(passengerDetailsSchema),
+  searchData: flightBookingSchema.pick({
+    departureCity: true,
+    arrivalCity: true,
+    departureDate: true,
+  }),
+});
+
+export type BookingFormValues = z.infer<typeof bookingSchema>;

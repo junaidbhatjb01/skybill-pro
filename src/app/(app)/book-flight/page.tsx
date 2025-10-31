@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { useSeries, type StoredSeriesTicket } from '@/context/SeriesContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useInvoices } from '@/context/InvoiceContext';
+import { useBookings } from '@/context/BookingContext';
 import { AppLogo } from '@/components/app-logo';
 
 import { PageHeader } from '@/components/page-header';
@@ -37,7 +38,7 @@ type BookingState =
   | { step: 'loading' }
   | { step: 'results', result: SearchResult }
   | { step: 'passenger-details', ticket: StoredSeriesTicket, passengers: number }
-  | { step: 'confirmation', ticket: StoredSeriesTicket, passengersData: PassengersFormValues };
+  | { step: 'confirmation', bookingId: string };
 
 
 export default function BookFlightPage() {
@@ -46,6 +47,7 @@ export default function BookFlightPage() {
   const { settings } = useSettings();
   const { tickets, bookSeats } = useSeries();
   const { addInvoice } = useInvoices();
+  const { addBooking, getBookingById } = useBookings();
 
   const searchForm = useForm<FlightBookingFormValues>({
     resolver: zodResolver(flightBookingSchema),
@@ -113,6 +115,17 @@ export default function BookFlightPage() {
       const success = await bookSeats(ticket.id, passengerCount);
 
       if (success) {
+        // Create new booking
+        const newBookingId = await addBooking({
+          ticketId: ticket.id,
+          passengers: passengersData.passengers,
+          searchData: {
+            departureCity: searchForm.getValues('departureCity'),
+            arrivalCity: searchForm.getValues('arrivalCity'),
+            departureDate: searchForm.getValues('departureDate'),
+          },
+        });
+        
         toast({
           title: 'Booking Successful!',
           description: `${passengerCount} seat(s) booked on ${ticket.airline} flight ${ticket.ticketNumber}.`,
@@ -137,7 +150,7 @@ export default function BookFlightPage() {
           description: `Invoice for ${passengersData.passengers[0].name} has been created.`,
         });
 
-        setBookingState({ step: 'confirmation', ticket, passengersData });
+        setBookingState({ step: 'confirmation', bookingId: newBookingId });
       } else {
          toast({
           variant: 'destructive',
@@ -161,6 +174,10 @@ export default function BookFlightPage() {
   }
 
   const handleDownload = () => {
+    if (bookingState.step !== 'confirmation') return;
+    const booking = getBookingById(bookingState.bookingId);
+    if (!booking) return;
+
     const ticketElement = document.getElementById('ticket-to-print');
     if (ticketElement) {
       html2canvas(ticketElement, { scale: 2 }).then(canvas => {
@@ -171,18 +188,21 @@ export default function BookFlightPage() {
           format: [canvas.width, canvas.height]
         });
         pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-        pdf.save(`ticket-${bookingState.step === 'confirmation' ? bookingState.ticket.ticketNumber : 'download'}.pdf`);
+        pdf.save(`ticket-${booking.ticket.ticketNumber}.pdf`);
       });
     }
   };
 
   const handleShare = async () => {
     if (bookingState.step !== 'confirmation') return;
-    const { ticket, passengersData } = bookingState;
+    const booking = getBookingById(bookingState.bookingId);
+    if (!booking) return;
+
+    const { ticket, passengers, searchData } = booking;
     
     const shareData = {
       title: `Your Flight Ticket: ${ticket.airline} ${ticket.ticketNumber}`,
-      text: `E-Ticket for ${passengersData.passengers.length} passenger(s) on flight ${ticket.airline} ${ticket.ticketNumber} from ${searchForm.getValues('departureCity')} to ${searchForm.getValues('arrivalCity')}.`,
+      text: `E-Ticket for ${passengers.length} passenger(s) on flight ${ticket.airline} ${ticket.ticketNumber} from ${searchData.departureCity} to ${searchData.arrivalCity}.`,
       url: window.location.href, // Or a link to a public view of the ticket if available
     };
 
@@ -328,8 +348,20 @@ export default function BookFlightPage() {
           </div>
         );
 
-      case 'confirmation':
-        const { ticket, passengersData } = bookingState;
+      case 'confirmation': {
+        const booking = getBookingById(bookingState.bookingId);
+
+        if (!booking) {
+          return (
+            <div className="flex flex-col items-center justify-center h-96 gap-4">
+                <p className="text-muted-foreground">Could not find booking details.</p>
+                <Button onClick={resetBooking}>Start Over</Button>
+            </div>
+          );
+        }
+
+        const { ticket, passengers, searchData } = booking;
+        
         return (
           <div className="space-y-6">
               <div className="text-center no-print">
@@ -360,14 +392,14 @@ export default function BookFlightPage() {
                     <div className="grid grid-cols-3 gap-4 items-center text-center">
                         <div>
                            <p className="text-2xl font-bold">{ticket.departureTime}</p>
-                           <p className="text-lg">{searchForm.getValues('departureCity').toUpperCase()}</p>
+                           <p className="text-lg">{searchData.departureCity.toUpperCase()}</p>
                         </div>
                          <div className="flex justify-center items-center">
                            <Separator className="w-1/4" /><PlaneTakeoff className="h-6 w-6 text-muted-foreground mx-2" /><Separator className="w-1/4" />
                         </div>
                         <div className="text-center">
                            <p className="text-2xl font-bold">{ticket.arrivalTime}</p>
-                           <p className="text-lg">{searchForm.getValues('arrivalCity').toUpperCase()}</p>
+                           <p className="text-lg">{searchData.arrivalCity.toUpperCase()}</p>
                         </div>
                     </div>
                     
@@ -376,7 +408,7 @@ export default function BookFlightPage() {
                     <div>
                         <h4 className="font-semibold mb-2">Passengers</h4>
                         <div className="space-y-2">
-                        {passengersData.passengers.map((p, i) => (
+                        {passengers.map((p, i) => (
                              <div key={i} className="text-sm">
                                 <p><span className="font-medium">{p.name}</span> ({p.email}, {p.contact})</p>
                              </div>
@@ -389,15 +421,15 @@ export default function BookFlightPage() {
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                       <div>
                         <p className="text-sm text-muted-foreground">Date</p>
-                        <p className="font-semibold">{format(searchForm.getValues('departureDate'), 'PPP')}</p>
+                        <p className="font-semibold">{format(searchData.departureDate, 'PPP')}</p>
                       </div>
                        <div>
                         <p className="text-sm text-muted-foreground">Passengers</p>
-                        <p className="font-semibold">{passengersData.passengers.length}</p>
+                        <p className="font-semibold">{passengers.length}</p>
                       </div>
                        <div className="text-right">
                         <p className="text-sm text-muted-foreground">Total Price</p>
-                        <p className="font-bold text-lg text-primary">₹{(ticket.sellingPrice * passengersData.passengers.length).toLocaleString('en-IN')}</p>
+                        <p className="font-bold text-lg text-primary">₹{(ticket.sellingPrice * passengers.length).toLocaleString('en-IN')}</p>
                       </div>
                     </div>
                 </CardContent>
@@ -419,7 +451,7 @@ export default function BookFlightPage() {
               </div>
           </div>
         );
-
+      }
       case 'idle':
       default:
         return (
