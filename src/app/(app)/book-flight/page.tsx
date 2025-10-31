@@ -513,8 +513,7 @@ export default function BookFlightPage() {
                       name="cabinClass"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Cabin Class</FormLabel>
-                           <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormLabel>Cabin Class</FormLabel>                           <Select onValueChange={field.onChange} defaultValue={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select class" />
