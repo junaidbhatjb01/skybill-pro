@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PlusCircle, Upload } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 
 export default function SettingsPage() {
   return (
@@ -20,25 +20,24 @@ export default function SettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle>Agency Profile</CardTitle>
-              <CardDescription>Update your agency's information and logo.</CardDescription>
+              <CardDescription>This information will appear on invoices and tickets.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="agency-name">Agency Name</Label>
-                <Input id="agency-name" placeholder="Your Travel Agency" />
+                <Label htmlFor="company-name">Company Name *</Label>
+                <Input id="company-name" placeholder="Your Company Name" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="agency-address">Address</Label>
-                <Input id="agency-address" placeholder="123 Travel Lane, Wanderlust City" />
+                <Label htmlFor="company-email">Company Email</Label>
+                <Input id="company-email" type="email" placeholder="contact@yourcompany.com" />
               </div>
               <div className="space-y-2">
-                <Label>Agency Logo</Label>
-                <div className="flex items-center gap-4">
-                   <div className="h-20 w-20 bg-muted rounded-md flex items-center justify-center">
-                    <Upload className="h-8 w-8 text-muted-foreground" />
-                  </div>
-                  <Input id="logo-upload" type="file" className="max-w-xs" />
-                </div>
+                <Label htmlFor="company-phone">Company Phone</Label>
+                <Input id="company-phone" type="tel" placeholder="+91 12345 67890" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="company-address">Company Address</Label>
+                <Input id="company-address" placeholder="123 Business Rd, Suite 100, Commerce City" />
               </div>
               <Button>Save Changes</Button>
             </CardContent>
