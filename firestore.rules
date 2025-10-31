@@ -2,7 +2,7 @@
  * @fileOverview Firestore Security Rules for SkyBill Pro.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for agencies and their associated data (staff accounts, invoices, air tickets, and reports).
+ * This ruleset enforces a strict user-ownership model for agencies and their associated data (staff accounts, invoices, air tickets, goods, and reports).
  * It provides public read access to customer data.
  *
  * Data Structure:
@@ -11,12 +11,13 @@
  * - /customers/{customerId}: Customer details. This collection is publicly readable.
  * - /agencies/{agencyId}/invoices/{invoiceId}: Invoices belonging to an agency.
  * - /agencies/{agencyId}/air_tickets/{airTicketId}: Air tickets belonging to an agency.
+ * - /agencies/{agencyId}/goods/{goodId}: Goods belonging to an agency for inventory.
  * - /agencies/{agencyId}/reports/{reportId}: Reports belonging to an agency.
  *
  * Key Security Decisions:
- * - Agencies are self-owned, and only the agency owner can manage their staff accounts, invoices, air tickets, and reports.
+ * - Agencies are self-owned, and only the agency owner can manage their staff accounts, invoices, air tickets, goods, and reports.
  * - Customer data is publicly readable by all authenticated users.
- * - The `agencyId` is denormalized into staff accounts, invoices, air tickets, and reports to avoid `get()` calls in security rules.
+ * - The `agencyId` is denormalized into related documents to avoid `get()` calls in security rules.
  * - No listing of all agencies is allowed.
  */
 rules_version = '2';
@@ -136,6 +137,30 @@ service cloud.firestore {
     }
 
     /**
+     * @description: Enforces goods management only by the owning agency.
+     * @path: /agencies/{agencyId}/goods/{goodId}
+     * @allow: Agency 'agency123' can create good 'good1' under /agencies/agency123/goods/good1. (create)
+     * @deny: Agency 'otherAgency' cannot create good 'good1' under /agencies/agency123/goods/good1. (create)
+     * @principle: Enforces ownership for writes; validates relational integrity.
+     */
+    match /agencies/{agencyId}/goods/{goodId} {
+      function isOwner(agencyId) {
+        return request.auth != null && request.auth.uid == agencyId;
+      }
+
+      function isExistingOwner(agencyId) {
+        return isOwner(agencyId) && resource != null;
+      }
+
+      allow get: if isOwner(agencyId);
+      allow list: if isOwner(agencyId);
+
+      allow create: if isOwner(agencyId) && request.resource.data.agencyId == agencyId;
+      allow update: if isExistingOwner(agencyId) && request.resource.data.agencyId == resource.data.agencyId;
+      allow delete: if isExistingOwner(agencyId);
+    }
+
+    /**
      * @description: Enforces report management only by the owning agency.
      * @path: /agencies/{agencyId}/reports/{reportId}
      * @allow: Agency 'agency123' can create report 'report1' under /agencies/agency123/reports/report1. (create)
@@ -160,3 +185,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
