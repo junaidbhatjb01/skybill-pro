@@ -5,6 +5,7 @@ import React, { createContext, useContext, ReactNode } from 'react';
 import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 import { useFirestore, useUser, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import type { GoodFormValues } from '@/lib/schemas';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export type StoredGood = GoodFormValues & {
   id: string;
@@ -42,16 +43,8 @@ export const GoodProvider = ({ children }: { children: ReactNode }) => {
       agencyId: user.uid,
       createdAt: serverTimestamp(),
     };
-    addDoc(collectionRef, data).catch(error => {
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: collectionRef.path,
-          operation: 'create',
-          requestResourceData: data,
-        })
-      );
-    });
+    // Use the non-blocking helper which correctly handles error emitting.
+    addDocumentNonBlocking(collectionRef, data);
   };
 
   const updateGoodQuantity = async (goodId: string, newQuantity: number) => {
