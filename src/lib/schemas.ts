@@ -87,6 +87,10 @@ export const agencySettingsSchema = z.object({
   companyPhone: z.string().optional(),
   companyAddress: z.string().optional(),
   logo: z.string().optional(),
+  bankName: z.string().optional(),
+  accountNumber: z.string().optional(),
+  ifscCode: z.string().optional(),
+  qrCodeImage: z.string().optional(),
 });
 
 export type AgencySettingsFormValues = z.infer<typeof agencySettingsSchema>;

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
@@ -14,6 +15,10 @@ const defaultSettings: AgencySettingsFormValues = {
   companyPhone: '',
   companyAddress: '',
   logo: '',
+  bankName: '',
+  accountNumber: '',
+  ifscCode: '',
+  qrCodeImage: '',
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);

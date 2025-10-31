@@ -16,6 +16,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
 
 export default function InvoiceDetailPage() {
@@ -187,39 +188,60 @@ export default function InvoiceDetailPage() {
                 </TableBody>
             </Table>
             <Separator className="my-6" />
-            <div className="flex justify-end">
-                <div className="w-full max-w-sm space-y-3">
-                    <div className="flex justify-between">
-                        <span className="text-muted-foreground">Subtotal</span>
-                        <span>₹{subtotal.toLocaleString('en-IN')}</span>
+            <div className="flex justify-between">
+              <div>
+                {(settings.bankName || settings.qrCodeImage) && (
+                  <div>
+                    <h3 className="font-semibold text-muted-foreground mb-2">Payment Details</h3>
+                    <div className="flex items-start gap-4">
+                      {settings.qrCodeImage && (
+                        <div className="p-1 border rounded-md">
+                           <Image src={settings.qrCodeImage} alt="QR Code" width={80} height={80} />
+                        </div>
+                      )}
+                      {settings.bankName && (
+                        <div className="text-sm">
+                           <p><strong>Bank:</strong> {settings.bankName}</p>
+                           <p><strong>A/C No:</strong> {settings.accountNumber}</p>
+                           <p><strong>IFSC:</strong> {settings.ifscCode}</p>
+                        </div>
+                      )}
                     </div>
-                     {invoice.igst && invoice.igst > 0 && <div className="flex justify-between">
-                        <span className="text-muted-foreground">IGST ({invoice.igst}%)</span>
-                        <span>₹{igstAmount.toLocaleString('en-IN')}</span>
-                    </div>}
-                    {invoice.cgst && invoice.cgst > 0 && <div className="flex justify-between">
-                        <span className="text-muted-foreground">CGST ({invoice.cgst}%)</span>
-                        <span>₹{cgstAmount.toLocaleString('en-IN')}</span>
-                    </div>}
-                    {invoice.sgst && invoice.sgst > 0 && <div className="flex justify-between">
-                        <span className="text-muted-foreground">SGST ({invoice.sgst}%)</span>
-                        <span>₹{sgstAmount.toLocaleString('en-IN')}</span>
-                    </div>}
-                     <Separator />
-                    <div className="flex justify-between font-bold text-lg">
-                        <span>Total</span>
-                        <span>₹{totalAmount.toLocaleString('en-IN')}</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="text-muted-foreground">Amount Paid</span>
-                        <span>- ₹{amountPaid.toLocaleString('en-IN')}</span>
-                    </div>
-                     <Separator />
-                    <div className={cn("flex justify-between font-bold text-2xl", amountDue > 0 ? "text-destructive" : "text-primary")}>
-                        <span>Amount Due</span>
-                        <span>₹{amountDue.toLocaleString('en-IN')}</span>
-                    </div>
-                </div>
+                  </div>
+                )}
+              </div>
+              <div className="w-full max-w-sm space-y-3">
+                  <div className="flex justify-between">
+                      <span className="text-muted-foreground">Subtotal</span>
+                      <span>₹{subtotal.toLocaleString('en-IN')}</span>
+                  </div>
+                   {invoice.igst && invoice.igst > 0 && <div className="flex justify-between">
+                      <span className="text-muted-foreground">IGST ({invoice.igst}%)</span>
+                      <span>₹{igstAmount.toLocaleString('en-IN')}</span>
+                  </div>}
+                  {invoice.cgst && invoice.cgst > 0 && <div className="flex justify-between">
+                      <span className="text-muted-foreground">CGST ({invoice.cgst}%)</span>
+                      <span>₹{cgstAmount.toLocaleString('en-IN')}</span>
+                  </div>}
+                  {invoice.sgst && invoice.sgst > 0 && <div className="flex justify-between">
+                      <span className="text-muted-foreground">SGST ({invoice.sgst}%)</span>
+                      <span>₹{sgstAmount.toLocaleString('en-IN')}</span>
+                  </div>}
+                   <Separator />
+                  <div className="flex justify-between font-bold text-lg">
+                      <span>Total</span>
+                      <span>₹{totalAmount.toLocaleString('en-IN')}</span>
+                  </div>
+                   <div className="flex justify-between">
+                      <span className="text-muted-foreground">Amount Paid</span>
+                      <span>- ₹{amountPaid.toLocaleString('en-IN')}</span>
+                  </div>
+                   <Separator />
+                  <div className={cn("flex justify-between font-bold text-2xl", amountDue > 0 ? "text-destructive" : "text-primary")}>
+                      <span>Amount Due</span>
+                      <span>₹{amountDue.toLocaleString('en-IN')}</span>
+                  </div>
+              </div>
             </div>
         </CardContent>
         <CardFooter className="p-0 mt-8">

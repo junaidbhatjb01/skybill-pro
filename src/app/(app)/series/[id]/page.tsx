@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -177,21 +178,40 @@ export default function TicketDetailPage() {
 
             {/* <!-- Boarding Pass Stub --> */}
             <div className="w-full md:w-1/3 bg-muted/30 border-l border-dashed flex flex-col items-center justify-center p-6 text-center">
-                <p className="text-lg font-semibold">{ticket.airline}</p>
-                <p className="text-sm text-muted-foreground">BOARDING PASS</p>
+                 <div className="text-center">
+                    <p className="text-lg font-semibold">{ticket.airline}</p>
+                    <p className="text-sm text-muted-foreground">BOARDING PASS</p>
+                </div>
                  <div className="my-4">
                      <p className="text-xs text-muted-foreground">SECTOR</p>
                     <p className="font-semibold text-2xl">{ticket.sector}</p>
                 </div>
-                <div className="bg-white p-2 rounded-md shadow-md my-4">
-                    <Image 
-                        src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(`TICKET:${ticket.ticketNumber},SECTOR:${ticket.sector},DATE:${ticket.purchaseDate}`)}`}
-                        alt="QR Code"
-                        width={120}
-                        height={120}
-                    />
-                </div>
-                <p className="text-xs font-mono text-muted-foreground">{ticket.id}</p>
+                {(settings.qrCodeImage) ? (
+                    <div className="bg-white p-2 rounded-md shadow-md my-4">
+                        <Image 
+                            src={settings.qrCodeImage}
+                            alt="Payment QR Code"
+                            width={120}
+                            height={120}
+                        />
+                    </div>
+                ) : (
+                    <div className="bg-white p-2 rounded-md shadow-md my-4">
+                        <Image 
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(`TICKET:${ticket.ticketNumber},SECTOR:${ticket.sector},DATE:${ticket.purchaseDate}`)}`}
+                            alt="Ticket QR Code"
+                            width={120}
+                            height={120}
+                        />
+                    </div>
+                )}
+                {settings.bankName && (
+                  <div className="text-xs mt-2 text-muted-foreground">
+                    <p>{settings.bankName}</p>
+                    <p>A/C: {settings.accountNumber}</p>
+                  </div>
+                )}
+                <p className="text-xs font-mono text-muted-foreground mt-4">{ticket.id}</p>
             </div>
         </div>
         <CardFooter className="p-4 bg-muted/20 text-xs text-muted-foreground text-center no-print">
