@@ -81,9 +81,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <FirebaseClientProvider>
       <SettingsProvider>
         <CustomerProvider>
-          <InvoiceProvider>
+          <GoodProvider>
             <AirfareProvider>
-              <GoodProvider>
+              <InvoiceProvider>
                 <SidebarProvider>
                   <Sidebar>
                     <SidebarHeader>
@@ -159,9 +159,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     <main className="flex-1 p-4 md:p-6 lg:p-8">{children}</main>
                   </SidebarInset>
                 </SidebarProvider>
-              </GoodProvider>
+              </InvoiceProvider>
             </AirfareProvider>
-          </InvoiceProvider>
+          </GoodProvider>
         </CustomerProvider>
       </SettingsProvider>
     </FirebaseClientProvider>
