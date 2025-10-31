@@ -41,12 +41,21 @@ export default function CreateInvoicePage() {
   });
 
   const onSubmit = async (values: InvoiceFormValues) => {
-    addInvoice(values);
-    toast({
-      title: 'Invoice Created',
-      description: `Successfully created invoice for ${values.customer}.`,
-    });
-    router.push('/invoices');
+    try {
+      await addInvoice(values);
+      toast({
+        title: 'Invoice Created',
+        description: `Successfully created invoice for ${values.customer}.`,
+      });
+      router.push('/invoices');
+    } catch (error) {
+      console.error("Failed to create invoice", error);
+      toast({
+        variant: "destructive",
+        title: 'Failed to create invoice',
+        description: 'An error occurred while saving the invoice. Please try again.',
+      });
+    }
   };
 
   const totalAmount = form.watch('items').reduce((acc, item) => acc + (item.amount || 0), 0);

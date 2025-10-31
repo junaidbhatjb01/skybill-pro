@@ -31,12 +31,21 @@ export default function AddCustomerPage() {
   });
 
   const onSubmit = async (values: CustomerFormValues) => {
-    addCustomer(values);
-    toast({
-      title: 'Customer Added',
-      description: `Successfully added ${values.name}.`,
-    });
-    router.push('/customers');
+    try {
+      await addCustomer(values);
+      toast({
+        title: 'Customer Added',
+        description: `Successfully added ${values.name}.`,
+      });
+      router.push('/customers');
+    } catch (error) {
+      console.error("Failed to add customer", error);
+      toast({
+        variant: "destructive",
+        title: 'Failed to add customer',
+        description: 'An error occurred while saving the customer. Please try again.',
+      });
+    }
   };
 
   return (

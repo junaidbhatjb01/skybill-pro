@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle, MoreVertical, Eye, PlaneTakeoff, Users } from 'lucide-react';
+import { PlusCircle, MoreVertical, Eye, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useAirfare } from '@/context/AirfareContext';
 import { Badge } from '@/components/ui/badge';
@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 export default function AirfarePage() {
-  const { tickets } = useAirfare();
+  const { tickets, isLoading } = useAirfare();
 
   return (
     <div>
@@ -53,7 +53,13 @@ export default function AirfarePage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {tickets.length > 0 ? (
+              {isLoading ? (
+                 <TableRow>
+                  <TableCell colSpan={7} className="h-24 text-center">
+                    <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                  </TableCell>
+                </TableRow>
+              ) : tickets && tickets.length > 0 ? (
                 tickets.map((ticket) => (
                   <TableRow key={ticket.id}>
                     <TableCell>

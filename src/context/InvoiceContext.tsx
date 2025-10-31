@@ -1,26 +1,49 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { InvoiceFormValues } from '@/lib/schemas';
+import React, { createContext, useContext, ReactNode } from 'react';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import type { InvoiceFormValues } from '@/lib/schemas';
+
+export type StoredInvoice = InvoiceFormValues & { 
+  id: string;
+  agencyId: string;
+  createdAt: any;
+};
 
 interface InvoiceContextType {
-  invoices: (InvoiceFormValues & { id: number })[];
-  addInvoice: (invoice: InvoiceFormValues) => void;
+  invoices: StoredInvoice[] | null;
+  isLoading: boolean;
+  addInvoice: (invoice: InvoiceFormValues) => Promise<void>;
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
 export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
-  const [invoices, setInvoices] = useState<(InvoiceFormValues & { id: number })[]>([]);
-  const [nextId, setNextId] = useState(0);
+  const firestore = useFirestore();
+  const { user } = useUser();
 
-  const addInvoice = (invoice: InvoiceFormValues) => {
-    setInvoices(prevInvoices => [...prevInvoices, { ...invoice, id: nextId }]);
-    setNextId(prevId => prevId + 1);
+  const invoicesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, 'agencies', user.uid, 'invoices');
+  }, [firestore, user]);
+
+  const { data: invoices, isLoading } = useCollection<StoredInvoice>(invoicesQuery);
+
+  const addInvoice = async (invoice: InvoiceFormValues) => {
+    if (!firestore || !user) {
+      throw new Error('User or Firestore is not available.');
+    }
+    const collectionRef = collection(firestore, 'agencies', user.uid, 'invoices');
+    await addDoc(collectionRef, {
+      ...invoice,
+      agencyId: user.uid,
+      createdAt: serverTimestamp(),
+    });
   };
 
   return (
-    <InvoiceContext.Provider value={{ invoices, addInvoice }}>
+    <InvoiceContext.Provider value={{ invoices, isLoading, addInvoice }}>
       {children}
     </InvoiceContext.Provider>
   );

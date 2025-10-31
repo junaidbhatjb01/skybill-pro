@@ -1,24 +1,50 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, ReactNode } from 'react';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { CustomerFormValues } from '@/lib/schemas';
 
+export type StoredCustomer = CustomerFormValues & {
+  id: string;
+  agencyId: string;
+  createdAt: any;
+};
+
 interface CustomerContextType {
-  customers: CustomerFormValues[];
-  addCustomer: (customer: CustomerFormValues) => void;
+  customers: StoredCustomer[] | null;
+  isLoading: boolean;
+  addCustomer: (customer: CustomerFormValues) => Promise<void>;
 }
 
 const CustomerContext = createContext<CustomerContextType | undefined>(undefined);
 
 export const CustomerProvider = ({ children }: { children: ReactNode }) => {
-  const [customers, setCustomers] = useState<CustomerFormValues[]>([]);
+  const firestore = useFirestore();
+  const { user } = useUser();
 
-  const addCustomer = (customer: CustomerFormValues) => {
-    setCustomers(prevCustomers => [...prevCustomers, customer]);
+  const customersQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    // Assuming customers are global for now, but linked to an agency on creation
+    return collection(firestore, 'customers');
+  }, [firestore, user]);
+
+  const { data: customers, isLoading } = useCollection<StoredCustomer>(customersQuery);
+
+  const addCustomer = async (customer: CustomerFormValues) => {
+    if (!firestore || !user) {
+      throw new Error('User or Firestore is not available.');
+    }
+    const collectionRef = collection(firestore, 'customers');
+    await addDoc(collectionRef, {
+      ...customer,
+      agencyId: user.uid, // Track which agency added the customer
+      createdAt: serverTimestamp(),
+    });
   };
 
   return (
-    <CustomerContext.Provider value={{ customers, addCustomer }}>
+    <CustomerContext.Provider value={{ customers, isLoading, addCustomer }}>
       {children}
     </CustomerContext.Provider>
   );

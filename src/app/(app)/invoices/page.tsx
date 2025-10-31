@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle, Download, Printer, Mail, MoreVertical, Eye } from 'lucide-react';
+import { PlusCircle, Download, Printer, Mail, MoreVertical, Eye, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useInvoices } from '@/context/InvoiceContext';
 import { Badge } from '@/components/ui/badge';
@@ -23,7 +23,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 export default function InvoicesPage() {
-  const { invoices } = useInvoices();
+  const { invoices, isLoading } = useInvoices();
+
+  const calculateTotal = (items: {amount: number}[]) => {
+    return items.reduce((acc, item) => acc + item.amount, 0);
+  }
 
   return (
     <div>
@@ -52,18 +56,24 @@ export default function InvoicesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {invoices.length > 0 ? (
+              {isLoading ? (
+                 <TableRow>
+                  <TableCell colSpan={6} className="h-24 text-center">
+                    <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                  </TableCell>
+                </TableRow>
+              ) : invoices && invoices.length > 0 ? (
                 invoices.map((invoice, index) => (
-                  <TableRow key={index}>
+                  <TableRow key={invoice.id}>
                     <TableCell>
-                      <Link href={`/invoices/${index}`} className="font-medium text-primary hover:underline">
+                      <Link href={`/invoices/${invoice.id}`} className="font-medium text-primary hover:underline">
                         INV-{String(index + 1).padStart(3, '0')}
                       </Link>
                     </TableCell>
                     <TableCell>{invoice.customer}</TableCell>
-                    <TableCell>{new Date(invoice.invoiceDate).toLocaleDateString()}</TableCell>
+                    <TableCell>{new Date(invoice.invoiceDate.seconds * 1000).toLocaleDateString()}</TableCell>
                     <TableCell className="text-right">
-                      ₹{invoice.items.reduce((acc, item) => acc + item.amount, 0).toLocaleString('en-IN')}
+                      ₹{calculateTotal(invoice.items).toLocaleString('en-IN')}
                     </TableCell>
                     <TableCell>
                        <Badge variant={invoice.status === 'paid' ? 'default' : invoice.status === 'overdue' ? 'destructive' : 'secondary'}>
@@ -79,7 +89,7 @@ export default function InvoicesPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                            <DropdownMenuItem asChild>
-                            <Link href={`/invoices/${index}`}>
+                            <Link href={`/invoices/${invoice.id}`}>
                               <Eye className="mr-2 h-4 w-4" />
                               View
                             </Link>

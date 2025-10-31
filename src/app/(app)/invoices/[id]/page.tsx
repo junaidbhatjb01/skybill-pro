@@ -16,8 +16,8 @@ export default function InvoiceDetailPage() {
   const params = useParams();
   const { invoices } = useInvoices();
   const { settings } = useSettings();
-  const id = Number(params.id);
-  const invoice = invoices[id];
+  const id = params.id as string;
+  const invoice = invoices?.find(inv => inv.id === id);
 
   if (!invoice) {
     return (
@@ -33,9 +33,15 @@ export default function InvoiceDetailPage() {
 
   const totalAmount = invoice.items.reduce((acc, item) => acc + item.amount, 0);
 
+  const getInvoiceNumber = (invoiceId: string) => {
+    if (!invoices) return '';
+    const index = invoices.findIndex(i => i.id === invoiceId);
+    return `INV-${String(index + 1).padStart(3, '0')}`;
+  }
+
   return (
     <div>
-      <PageHeader title={`Invoice INV-${String(id + 1).padStart(3, '0')}`} description={`Details for invoice sent to ${invoice.customer}.`}>
+      <PageHeader title={`Invoice ${getInvoiceNumber(invoice.id)}`} description={`Details for invoice sent to ${invoice.customer}.`}>
         <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => router.back()}>
                 <ArrowLeft className="mr-2 h-4 w-4" />
@@ -61,7 +67,7 @@ export default function InvoiceDetailPage() {
           <div className="flex justify-between items-start">
             <div>
               <CardTitle className="text-3xl">Invoice</CardTitle>
-              <CardDescription>INV-{String(id + 1).padStart(3, '0')}</CardDescription>
+              <CardDescription>{getInvoiceNumber(invoice.id)}</CardDescription>
             </div>
             <div className="text-right">
                 <p className="font-semibold">{settings.companyName}</p>
@@ -76,8 +82,8 @@ export default function InvoiceDetailPage() {
                 {/* TODO: Add customer address if available */}
                </div>
                <div className="text-right">
-                <p><span className="font-semibold">Invoice Date:</span> {new Date(invoice.invoiceDate).toLocaleDateString()}</p>
-                <p><span className="font-semibold">Due Date:</span> {new Date(invoice.dueDate).toLocaleDateString()}</p>
+                <p><span className="font-semibold">Invoice Date:</span> {new Date(invoice.invoiceDate.seconds * 1000).toLocaleDateString()}</p>
+                <p><span className="font-semibold">Due Date:</span> {new Date(invoice.dueDate.seconds * 1000).toLocaleDateString()}</p>
                 <Badge variant={invoice.status === 'paid' ? 'default' : invoice.status === 'overdue' ? 'destructive' : 'secondary'} className="mt-2 text-lg px-4 py-1">
                     {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
                 </Badge>

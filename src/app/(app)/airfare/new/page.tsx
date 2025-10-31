@@ -47,12 +47,21 @@ export default function AddTicketPage() {
   }, [costPrice, markup, form]);
 
   const onSubmit = async (values: AirfareTicketFormValues) => {
-    addTicket(values);
-    toast({
-      title: 'Ticket Added',
-      description: `Successfully added ticket #${values.ticketNumber}.`,
-    });
-    router.push('/airfare');
+    try {
+      await addTicket(values);
+      toast({
+        title: 'Ticket Added',
+        description: `Successfully added ticket #${values.ticketNumber}.`,
+      });
+      router.push('/airfare');
+    } catch (error) {
+      console.error("Failed to add ticket", error);
+      toast({
+        variant: "destructive",
+        title: 'Failed to add ticket',
+        description: 'An error occurred while saving the ticket. Please try again.',
+      });
+    }
   };
 
   return (

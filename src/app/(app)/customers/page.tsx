@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle, MoreVertical } from 'lucide-react';
+import { PlusCircle, MoreVertical, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCustomers } from '@/context/CustomerContext';
 import {
@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 export default function CustomersPage() {
-  const { customers } = useCustomers();
+  const { customers, isLoading } = useCustomers();
 
   return (
     <div>
@@ -50,9 +50,15 @@ export default function CustomersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {customers.length > 0 ? (
-                customers.map((customer, index) => (
-                  <TableRow key={index}>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">
+                     <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                  </TableCell>
+                </TableRow>
+              ) : customers && customers.length > 0 ? (
+                customers.map((customer) => (
+                  <TableRow key={customer.id}>
                     <TableCell>{customer.name}</TableCell>
                     <TableCell>{customer.contact}</TableCell>
                     <TableCell>{customer.email}</TableCell>
@@ -79,7 +85,7 @@ export default function CustomersPage() {
                   </TableCell>
                 </TableRow>
               )}
-            </TableBody>
+            </TableBody>          
           </Table>
         </CardContent>
       </Card>
