@@ -63,7 +63,7 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
 
   return (
     <SidebarMenuItem>
-      <Link href={href} passHref legacyBehavior>
+      <Link href={href}>
         <SidebarMenuButton isActive={isActive} tooltip={label}>
           <Icon />
           <span>{label}</span>
