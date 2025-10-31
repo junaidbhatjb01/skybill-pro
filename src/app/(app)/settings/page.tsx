@@ -3,7 +3,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload } from 'lucide-react';
+import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload, MoreVertical } from 'lucide-react';
 import React from 'react';
 
 import { agencySettingsSchema, type AgencySettingsFormValues } from '@/lib/schemas';
@@ -20,6 +20,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import Image from 'next/image';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -301,7 +307,7 @@ export default function SettingsPage() {
                 <CardTitle>Staff Management</CardTitle>
                 <CardDescription>Add or remove staff accounts for your agency.</CardDescription>
               </div>
-              <Button>
+              <Button disabled>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Staff
               </Button>
@@ -319,7 +325,7 @@ export default function SettingsPage() {
                 <TableBody>
                   <TableRow>
                     <TableCell colSpan={4} className="h-24 text-center">
-                      No staff accounts added yet.
+                      Staff management requires a backend. This feature is currently disabled.
                     </TableCell>
                   </TableRow>
                 </TableBody>
