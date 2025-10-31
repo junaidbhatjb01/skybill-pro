@@ -123,21 +123,28 @@ export default function SettingsPage() {
       return;
     }
     
+    // In a real production app, this entire block should be a single, atomic
+    // backend function (e.g., a Cloud Function) for security and reliability.
+    // 1. It would securely look up if a user with that email already exists.
+    // 2. If not, it would create the Auth user and the Firestore user doc in a transaction.
+    // 3. If they exist, it would just add the agency/role to their profile.
+    // This client-side implementation is a stand-in for demonstration.
     try {
-      // In a real app, this would be a backend call to a Cloud Function
-      // that handles user creation and prevents email enumeration attacks.
+      // Step 1: Create the user in Firebase Authentication.
+      // This will fail if the email is already in use, which is the error you saw.
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const newStaffUser = userCredential.user;
 
+      // Step 2: Create the user document in Firestore.
       const newUserDoc = {
         name: values.name,
         email: values.email,
         role: values.role,
         agencyId: adminUser.uid, // Associate with the admin's agency
       };
-
       await setDoc(doc(firestore, "users", newStaffUser.uid), newUserDoc);
         
+      // Update UI state
       setStaff(prev => [...prev, { id: newStaffUser.uid, ...newUserDoc } as UserData]);
         
       toast({
@@ -150,10 +157,19 @@ export default function SettingsPage() {
 
     } catch (error: any) {
         console.error("Failed to add staff:", error);
+        
+        // Provide a more user-friendly error message
+        let description = "An unexpected error occurred.";
+        if (error.code === 'auth/email-already-in-use') {
+            description = "This email is already registered. You cannot add an existing user as new staff.";
+        } else {
+            description = error.message;
+        }
+
         toast({
             variant: "destructive",
             title: "Failed to add staff",
-            description: error.message || "An unexpected error occurred."
+            description: description
         });
     }
   };
@@ -290,7 +306,7 @@ export default function SettingsPage() {
                       )}
                     />
                   </div>
-                  <FormField
+                  <FormField_
                     control={settingsForm.control}
                     name="companyAddress"
                     render={({ field }) => (
@@ -591,3 +607,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    
