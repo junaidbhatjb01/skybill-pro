@@ -23,17 +23,34 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import type { StoredInvoice } from '@/context/InvoiceContext';
 
 export default function InvoicesPage() {
   const { invoices, isLoading } = useInvoices();
 
-  const calculateTotal = (invoice: { items: {amount: number}[], igst?: number, cgst?: number, sgst?: number }) => {
+  const calculateTotal = (invoice: StoredInvoice) => {
     const subtotal = invoice.items.reduce((acc, item) => acc + item.amount, 0);
     const igstAmount = subtotal * (invoice.igst || 0) / 100;
     const cgstAmount = subtotal * (invoice.cgst || 0) / 100;
     const sgstAmount = subtotal * (invoice.sgst || 0) / 100;
     return subtotal + igstAmount + cgstAmount + sgstAmount;
   }
+  
+  const calculateAmountDue = (invoice: StoredInvoice) => {
+    const total = calculateTotal(invoice);
+    const paid = invoice.amountPaid || 0;
+    return total - paid;
+  }
+  
+  const statusBadgeVariant = (status: StoredInvoice['status']) => {
+    switch (status) {
+      case 'paid': return 'default';
+      case 'overdue': return 'destructive';
+      case 'partially-paid': return 'secondary';
+      default: return 'outline';
+    }
+  }
+
 
   return (
     <div>
@@ -56,7 +73,8 @@ export default function InvoicesPage() {
                 <TableHead>Invoice #</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-right">Total Amount</TableHead>
+                <TableHead className="text-right">Amount Due</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -64,7 +82,7 @@ export default function InvoicesPage() {
             <TableBody>
               {isLoading ? (
                  <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">
+                  <TableCell colSpan={7} className="h-24 text-center">
                     <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
                   </TableCell>
                 </TableRow>
@@ -73,16 +91,19 @@ export default function InvoicesPage() {
                   <TableRow key={invoice.id}>
                     <TableCell>
                       <Link href={`/invoices/${invoice.id}`} className="font-medium text-primary hover:underline">
-                        INV-{String(index + 1).padStart(3, '0')}
+                        INV-{String(index + 1).padStart(4, '0')}
                       </Link>
                     </TableCell>
                     <TableCell>{invoice.customer}</TableCell>
                     <TableCell>{new Date(invoice.invoiceDate).toLocaleDateString()}</TableCell>
-                    <TableCell className={cn("text-right", invoice.status !== 'paid' && 'text-red-600')}>
+                    <TableCell className="text-right">
                       ₹{calculateTotal(invoice).toLocaleString('en-IN')}
                     </TableCell>
+                     <TableCell className={cn("text-right font-medium", calculateAmountDue(invoice) > 0 ? 'text-destructive' : 'text-green-600')}>
+                      ₹{calculateAmountDue(invoice).toLocaleString('en-IN')}
+                    </TableCell>
                     <TableCell>
-                       <Badge variant={invoice.status === 'paid' ? 'default' : invoice.status === 'overdue' ? 'destructive' : 'secondary'}>
+                       <Badge variant={statusBadgeVariant(invoice.status)}>
                         {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
                       </Badge>
                     </TableCell>
@@ -119,7 +140,7 @@ export default function InvoicesPage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center h-24">
+                  <TableCell colSpan={7} className="text-center h-24">
                     No invoices created yet.
                   </TableCell>
                 </TableRow>

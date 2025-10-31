@@ -40,6 +40,7 @@ export default function CreateInvoicePage() {
       igst: 0,
       cgst: 0,
       sgst: 0,
+      amountPaid: 0,
     },
   });
 
@@ -109,6 +110,21 @@ export default function CreateInvoicePage() {
   const sgstAmount = subtotal * (sgst / 100);
   
   const totalAmount = subtotal + igstAmount + cgstAmount + sgstAmount;
+  const amountPaid = form.watch('amountPaid') || 0;
+  const amountDue = totalAmount - amountPaid;
+
+  // Auto-update status based on payment
+  useEffect(() => {
+    if (amountPaid === 0) {
+      if (form.getValues('status') === 'paid' || form.getValues('status') === 'partially-paid') {
+         form.setValue('status', 'sent'); // or draft
+      }
+    } else if (amountDue <= 0) {
+      form.setValue('status', 'paid');
+    } else if (amountPaid > 0 && amountDue > 0) {
+      form.setValue('status', 'partially-paid');
+    }
+  }, [amountPaid, amountDue, form]);
 
 
   return (
@@ -143,7 +159,7 @@ export default function CreateInvoicePage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Status</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select status" />
@@ -153,6 +169,7 @@ export default function CreateInvoicePage() {
                           <SelectItem value="draft">Draft</SelectItem>
                           <SelectItem value="sent">Sent</SelectItem>
                           <SelectItem value="paid">Paid</SelectItem>
+                          <SelectItem value="partially-paid">Partially Paid</SelectItem>
                           <SelectItem value="overdue">Overdue</SelectItem>
                         </SelectContent>
                       </Select>
@@ -379,58 +396,103 @@ export default function CreateInvoicePage() {
               <Separator className="my-6" />
 
                 <div className="flex justify-end">
-                    <div className="w-full max-w-sm space-y-4">
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">Subtotal</span>
-                            <span>₹{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <div className="w-full max-w-lg space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <h4 className="text-sm font-medium mb-2">Taxes</h4>
+                                <div className="grid grid-cols-3 gap-2">
+                                     <FormField
+                                        control={form.control}
+                                        name="igst"
+                                        render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>IGST (%)</FormLabel>
+                                            <FormControl>
+                                            <Input type="number" placeholder="0" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={form.control}
+                                        name="cgst"
+                                        render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>CGST (%)</FormLabel>
+                                            <FormControl>
+                                            <Input type="number" placeholder="0" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={form.control}
+                                        name="sgst"
+                                        render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>SGST (%)</FormLabel>
+                                            <FormControl>
+                                            <Input type="number" placeholder="0" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                        )}
+                                    />
+                                </div>
+                            </div>
+                             <div>
+                                <h4 className="text-sm font-medium mb-2">Payments</h4>
+                                 <FormField
+                                    control={form.control}
+                                    name="amountPaid"
+                                    render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Amount Received (INR)</FormLabel>
+                                        <FormControl>
+                                            <Input type="number" placeholder="0.00" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                    )}
+                                />
+                            </div>
                         </div>
-                        <div className="grid grid-cols-3 gap-4">
-                            <FormField
-                                control={form.control}
-                                name="igst"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>IGST (%)</FormLabel>
-                                    <FormControl>
-                                    <Input type="number" placeholder="0" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="cgst"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>CGST (%)</FormLabel>
-                                    <FormControl>
-                                    <Input type="number" placeholder="0" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="sgst"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>SGST (%)</FormLabel>
-                                    <FormControl>
-                                    <Input type="number" placeholder="0" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                        </div>
+
                         <Separator />
-                        <div className="flex justify-between items-center">
-                            <span className="text-lg font-bold">Total Amount</span>
-                            <span className="text-2xl font-bold">
-                                ₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </span>
+                        
+                        <div className="space-y-2">
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Subtotal</span>
+                                <span>₹{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                             {igst > 0 && <div className="flex justify-between">
+                                <span className="text-muted-foreground">IGST ({igst}%)</span>
+                                <span>₹{igstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>}
+                            {cgst > 0 && <div className="flex justify-between">
+                                <span className="text-muted-foreground">CGST ({cgst}%)</span>
+                                <span>₹{cgstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>}
+                            {sgst > 0 && <div className="flex justify-between">
+                                <span className="text-muted-foreground">SGST ({sgst}%)</span>
+                                <span>₹{sgstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>}
+                            <Separator />
+                             <div className="flex justify-between font-bold text-lg">
+                                <span>Total</span>
+                                <span>₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                             <div className="flex justify-between">
+                                <span className="text-muted-foreground">Amount Paid</span>
+                                <span>- ₹{amountPaid.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                            <Separator />
+                            <div className={cn("flex justify-between font-bold text-2xl", amountDue > 0 ? "text-destructive" : "text-primary")}>
+                                <span>Amount Due</span>
+                                <span>₹{amountDue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
                         </div>
                     </div>
                 </div>

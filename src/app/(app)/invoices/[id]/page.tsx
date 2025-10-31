@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 
 export default function InvoiceDetailPage() {
@@ -87,6 +88,17 @@ export default function InvoiceDetailPage() {
   const sgstAmount = subtotal * (invoice.sgst || 0) / 100;
 
   const totalAmount = subtotal + igstAmount + cgstAmount + sgstAmount;
+  const amountPaid = invoice.amountPaid || 0;
+  const amountDue = totalAmount - amountPaid;
+
+  const statusBadgeVariant = () => {
+    switch (invoice.status) {
+      case 'paid': return 'default';
+      case 'overdue': return 'destructive';
+      case 'partially-paid': return 'secondary';
+      default: return 'outline';
+    }
+  }
 
   return (
     <div className="print-container">
@@ -147,7 +159,7 @@ export default function InvoiceDetailPage() {
             }
             <div className="sm:text-left">
                 <p className="text-sm text-muted-foreground">Status</p>
-                <Badge variant={invoice.status === 'paid' ? 'default' : invoice.status === 'overdue' ? 'destructive' : 'secondary'} className="text-base font-semibold">
+                <Badge variant={statusBadgeVariant()} className="text-base font-semibold">
                     {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
                 </Badge>
             </div>
@@ -194,9 +206,18 @@ export default function InvoiceDetailPage() {
                         <span>₹{sgstAmount.toLocaleString('en-IN')}</span>
                     </div>}
                      <Separator />
-                    <div className="flex justify-between font-bold text-2xl text-primary">
+                    <div className="flex justify-between font-bold text-lg">
                         <span>Total</span>
                         <span>₹{totalAmount.toLocaleString('en-IN')}</span>
+                    </div>
+                     <div className="flex justify-between">
+                        <span className="text-muted-foreground">Amount Paid</span>
+                        <span>- ₹{amountPaid.toLocaleString('en-IN')}</span>
+                    </div>
+                     <Separator />
+                    <div className={cn("flex justify-between font-bold text-2xl", amountDue > 0 ? "text-destructive" : "text-primary")}>
+                        <span>Amount Due</span>
+                        <span>₹{amountDue.toLocaleString('en-IN')}</span>
                     </div>
                 </div>
             </div>

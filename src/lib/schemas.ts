@@ -69,11 +69,12 @@ export const invoiceSchema = z.object({
   dueDate: z.date().optional(),
   gstNumber: z.string().optional(),
   items: z.array(invoiceItemSchema).min(1, 'At least one item is required.'),
-  status: z.enum(['draft', 'sent', 'paid', 'overdue']),
+  status: z.enum(['draft', 'sent', 'paid', 'partially-paid', 'overdue']),
   paymentMethod: z.enum(['cash', 'upi', 'bank_transfer', 'other']).optional(),
   igst: z.coerce.number().min(0).optional(),
   cgst: z.coerce.number().min(0).optional(),
   sgst: z.coerce.number().min(0).optional(),
+  amountPaid: z.coerce.number().min(0, 'Amount paid must be non-negative.').optional().default(0),
 });
 
 export type InvoiceFormValues = z.infer<typeof invoiceSchema>;

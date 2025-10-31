@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode } from 'react';
@@ -48,7 +49,7 @@ export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
       createdAt: { seconds: Math.floor(Date.now() / 1000) },
     };
 
-    setInvoices(prev => [...prev, newInvoice]);
+    setInvoices(prev => [...prev, newInvoice].sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime()));
   };
 
   return (
