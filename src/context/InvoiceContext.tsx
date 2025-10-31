@@ -5,7 +5,7 @@ import React, { createContext, useContext, ReactNode } from 'react';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import type { InvoiceFormValues, InvoiceItemFormValues } from '@/lib/schemas';
-import { useInventory } from './InventoryContext';
+import { useInventory } from '@/context/InventoryContext';
 
 export type StoredInvoice = InvoiceFormValues & { 
   id: string;
