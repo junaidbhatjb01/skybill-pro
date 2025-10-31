@@ -39,18 +39,18 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { InvoiceProvider } from '@/context/InvoiceContext';
-import { AirfareProvider } from '@/context/AirfareContext';
+import { SeriesProvider } from '@/context/SeriesContext';
 import { CustomerProvider } from '@/context/CustomerContext';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { FirebaseClientProvider } from '@/firebase';
-import { GoodProvider } from '@/context/GoodContext';
+import { InventoryProvider } from '@/context/InventoryContext';
 
 const navItems = [
   { href: '/dashboard', icon: Home, label: 'Dashboard' },
   { href: '/book-flight', icon: Plane, label: 'Book a Flight' },
   { href: '/invoices', icon: FileText, label: 'Invoices' },
-  { href: '/airfare', icon: Ticket, label: 'Airfare' },
-  { href: '/goods', icon: Package, label: 'Goods' },
+  { href: '/series', icon: Ticket, label: 'Series' },
+  { href: '/inventory', icon: Package, label: 'Inventory' },
   { href: '/customers', icon: Users, label: 'Customers' },
   { href: '/reports', icon: BarChart2, label: 'Reports' },
 ];
@@ -81,8 +81,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <FirebaseClientProvider>
       <SettingsProvider>
         <CustomerProvider>
-          <GoodProvider>
-            <AirfareProvider>
+          <InventoryProvider>
+            <SeriesProvider>
               <InvoiceProvider>
                 <SidebarProvider>
                   <Sidebar>
@@ -160,8 +160,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   </SidebarInset>
                 </SidebarProvider>
               </InvoiceProvider>
-            </AirfareProvider>
-          </GoodProvider>
+            </SeriesProvider>
+          </InventoryProvider>
         </CustomerProvider>
       </SettingsProvider>
     </FirebaseClientProvider>

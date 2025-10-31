@@ -5,7 +5,7 @@ import React, { createContext, useContext, ReactNode } from 'react';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import type { InvoiceFormValues, InvoiceItemFormValues } from '@/lib/schemas';
-import { useGoods } from './GoodContext';
+import { useInventory } from './InventoryContext';
 
 export type StoredInvoice = InvoiceFormValues & { 
   id: string;
@@ -24,7 +24,7 @@ const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
   const firestore = useFirestore();
   const { user } = useUser();
-  const { goods, updateGoodQuantity } = useGoods();
+  const { inventory, updateInventoryItemQuantity } = useInventory();
 
   const invoicesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -34,18 +34,18 @@ export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
   const { data: invoices, isLoading } = useCollection<StoredInvoice>(invoicesQuery);
 
   const addInvoice = async (invoice: InvoiceFormValues) => {
-    if (!firestore || !user || !goods) {
+    if (!firestore || !user || !inventory) {
       throw new Error('Required context is not available.');
     }
     const collectionRef = collection(firestore, 'agencies', user.uid, 'invoices');
     
-    // Decrease stock for goods
+    // Decrease stock for inventory items
     for (const item of invoice.items) {
-      if (item.goodId) {
-        const good = goods.find(g => g.id === item.goodId);
-        if (good && good.quantity >= item.quantity) {
-          const newQuantity = good.quantity - item.quantity;
-          await updateGoodQuantity(item.goodId, newQuantity);
+      if (item.inventoryItemId) {
+        const inventoryItem = inventory.find(i => i.id === item.inventoryItemId);
+        if (inventoryItem && inventoryItem.quantity >= item.quantity) {
+          const newQuantity = inventoryItem.quantity - item.quantity;
+          await updateInventoryItemQuantity(item.inventoryItemId, newQuantity);
         } else {
           throw new Error(`Not enough stock for ${item.description}`);
         }

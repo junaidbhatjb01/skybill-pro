@@ -3,25 +3,25 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { collection, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
-import type { AirfareTicketFormValues } from '@/lib/schemas';
+import type { SeriesTicketFormValues } from '@/lib/schemas';
 
-export type StoredAirfareTicket = AirfareTicketFormValues & { 
+export type StoredSeriesTicket = SeriesTicketFormValues & { 
   id: string;
   createdAt: any; 
   updatedAt: any;
   agencyId: string;
 };
 
-interface AirfareContextType {
-  tickets: StoredAirfareTicket[] | null;
+interface SeriesContextType {
+  tickets: StoredSeriesTicket[] | null;
   isLoading: boolean;
-  addTicket: (ticket: AirfareTicketFormValues) => Promise<void>;
+  addTicket: (ticket: SeriesTicketFormValues) => Promise<void>;
   bookSeats: (ticketId: string, seatCount: number) => Promise<boolean>;
 }
 
-const AirfareContext = createContext<AirfareContextType | undefined>(undefined);
+const SeriesContext = createContext<SeriesContextType | undefined>(undefined);
 
-export const AirfareProvider = ({ children }: { children: ReactNode }) => {
+export const SeriesProvider = ({ children }: { children: ReactNode }) => {
   const firestore = useFirestore();
   const { user } = useUser();
 
@@ -30,9 +30,9 @@ export const AirfareProvider = ({ children }: { children: ReactNode }) => {
     return collection(firestore, 'agencies', user.uid, 'air_tickets');
   }, [firestore, user]);
 
-  const { data: tickets, isLoading } = useCollection<StoredAirfareTicket>(ticketsQuery);
+  const { data: tickets, isLoading } = useCollection<StoredSeriesTicket>(ticketsQuery);
 
-  const addTicket = async (ticket: AirfareTicketFormValues) => {
+  const addTicket = async (ticket: SeriesTicketFormValues) => {
     if (!firestore || !user) {
       throw new Error('User or Firestore is not available.');
     }
@@ -76,16 +76,16 @@ export const AirfareProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AirfareContext.Provider value={{ tickets, isLoading, addTicket, bookSeats }}>
+    <SeriesContext.Provider value={{ tickets, isLoading, addTicket, bookSeats }}>
       {children}
-    </AirfareContext.Provider>
+    </SeriesContext.Provider>
   );
 };
 
-export const useAirfare = () => {
-  const context = useContext(AirfareContext);
+export const useSeries = () => {
+  const context = useContext(SeriesContext);
   if (context === undefined) {
-    throw new Error('useAirfare must be used within an AirfareProvider');
+    throw new Error('useSeries must be used within a SeriesProvider');
   }
   return context;
 };

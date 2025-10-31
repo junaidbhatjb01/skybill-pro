@@ -3,96 +3,72 @@
 
 import React, { createContext, useContext, ReactNode } from 'react';
 import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
-import { useFirestore, useUser, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
-import type { GoodFormValues } from '@/lib/schemas';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import type { InventoryItemFormValues } from '@/lib/schemas';
 
-export type StoredGood = GoodFormValues & {
+export type StoredInventoryItem = InventoryItemFormValues & {
   id: string;
   agencyId: string;
   createdAt: any;
 };
 
-interface GoodContextType {
-  goods: StoredGood[] | null;
+interface InventoryContextType {
+  inventory: StoredInventoryItem[] | null;
   isLoading: boolean;
-  addGood: (good: GoodFormValues) => Promise<void>;
-  updateGoodQuantity: (goodId: string, newQuantity: number) => Promise<void>;
+  addInventoryItem: (item: InventoryItemFormValues) => Promise<void>;
+  updateInventoryItemQuantity: (itemId: string, newQuantity: number) => Promise<void>;
 }
 
-const GoodContext = createContext<GoodContextType | undefined>(undefined);
+const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
-export const GoodProvider = ({ children }: { children: ReactNode }) => {
+export const InventoryProvider = ({ children }: { children: ReactNode }) => {
   const firestore = useFirestore();
   const { user } = useUser();
 
-  const goodsQuery = useMemoFirebase(() => {
+  const inventoryQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return collection(firestore, 'agencies', user.uid, 'goods');
   }, [firestore, user]);
 
-  const { data: goods, isLoading } = useCollection<StoredGood>(goodsQuery);
+  const { data: inventory, isLoading } = useCollection<StoredInventoryItem>(inventoryQuery);
 
-  const addGood = async (good: GoodFormValues) => {
+  const addInventoryItem = async (item: InventoryItemFormValues) => {
     if (!firestore || !user) {
       throw new Error('User or Firestore is not available.');
     }
     const collectionRef = collection(firestore, 'agencies', user.uid, 'goods');
     const data = {
-      ...good,
+      ...item,
       agencyId: user.uid,
       createdAt: serverTimestamp(),
     };
-    
-    // This now returns a promise that will reject on error,
-    // which the UI will catch.
-    await addDoc(collectionRef, data).catch(error => {
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: collectionRef.path,
-          operation: 'create',
-          requestResourceData: data,
-        })
-      );
-      // Re-throw the error to be caught by the calling function's async/await
-      throw error;
-    });
+    addDocumentNonBlocking(collectionRef, data);
   };
 
-  const updateGoodQuantity = async (goodId: string, newQuantity: number) => {
+  const updateInventoryItemQuantity = async (itemId: string, newQuantity: number) => {
     if (!firestore || !user) {
       throw new Error('User or Firestore is not available.');
     }
-    const docRef = doc(firestore, 'agencies', user.uid, 'goods', goodId);
+    const docRef = doc(firestore, 'agencies', user.uid, 'goods', itemId);
     const data = {
       quantity: newQuantity,
       updatedAt: serverTimestamp(),
     };
-    await updateDoc(docRef, data).catch(error => {
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'update',
-          requestResourceData: data,
-        })
-      );
-       // Re-throw the error to be caught by the calling function's async/await
-      throw error;
-    });
+    updateDocumentNonBlocking(docRef, data);
   };
 
   return (
-    <GoodContext.Provider value={{ goods, isLoading, addGood, updateGoodQuantity }}>
+    <InventoryContext.Provider value={{ inventory, isLoading, addInventoryItem, updateInventoryItemQuantity }}>
       {children}
-    </GoodContext.Provider>
+    </InventoryContext.Provider>
   );
 };
 
-export const useGoods = () => {
-  const context = useContext(GoodContext);
+export const useInventory = () => {
+  const context = useContext(InventoryContext);
   if (context === undefined) {
-    throw new Error('useGoods must be used within a GoodProvider');
+    throw new Error('useInventory must be used within a InventoryProvider');
   }
   return context;
 };

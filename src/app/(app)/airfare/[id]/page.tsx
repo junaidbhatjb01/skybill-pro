@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useAirfare } from '@/context/AirfareContext';
+import { useSeries } from '@/context/SeriesContext';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { Separator } from '@/components/ui/separator';
 export default function TicketDetailPage() {
   const router = useRouter();
   const params = useParams();
-  const { tickets } = useAirfare();
+  const { tickets } = useSeries();
   // The ID from the URL is the ticket number (URL-decoded)
   const id = decodeURIComponent(params.id as string);
   const ticket = tickets.find(t => t.id === id);
@@ -21,9 +21,9 @@ export default function TicketDetailPage() {
     return (
       <div>
         <PageHeader title="Ticket Not Found" description="The requested ticket could not be found." />
-        <Button variant="outline" onClick={() => router.push('/airfare')}>
+        <Button variant="outline" onClick={() => router.push('/series')}>
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Airfare
+          Back to Series
         </Button>
       </div>
     );

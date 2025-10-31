@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useGoods } from '@/context/GoodContext';
+import { useInventory } from '@/context/InventoryContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,16 +21,16 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-export default function GoodsPage() {
-  const { goods, isLoading } = useGoods();
+export default function InventoryPage() {
+  const { inventory, isLoading } = useInventory();
 
   return (
     <div>
-      <PageHeader title="Goods Inventory" description="Manage your inventory of goods.">
+      <PageHeader title="Inventory" description="Manage your inventory of items.">
         <Button asChild>
-          <Link href="/goods/new">
+          <Link href="/inventory/new">
             <PlusCircle className="mr-2 h-4 w-4" />
-            Add Good
+            Add Item
           </Link>
         </Button>
       </PageHeader>
@@ -56,13 +56,13 @@ export default function GoodsPage() {
                      <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
                   </TableCell>
                 </TableRow>
-              ) : goods && goods.length > 0 ? (
-                goods.map((good) => (
-                  <TableRow key={good.id}>
-                    <TableCell>{good.name}</TableCell>
-                    <TableCell>{good.quantity}</TableCell>
-                    <TableCell>₹{good.costPrice.toLocaleString('en-IN')}</TableCell>
-                    <TableCell>₹{good.sellingPrice.toLocaleString('en-IN')}</TableCell>
+              ) : inventory && inventory.length > 0 ? (
+                inventory.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell>{item.name}</TableCell>
+                    <TableCell>{item.quantity}</TableCell>
+                    <TableCell>₹{item.costPrice.toLocaleString('en-IN')}</TableCell>
+                    <TableCell>₹{item.sellingPrice.toLocaleString('en-IN')}</TableCell>
                     <TableCell className="text-right">
                        <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -81,7 +81,7 @@ export default function GoodsPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={5} className="h-24 text-center">
-                    No goods added yet.
+                    No items added yet.
                   </TableCell>
                 </TableRow>
               )}

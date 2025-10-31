@@ -39,7 +39,7 @@ export const customerSchema = z.object({
 
 export type CustomerFormValues = z.infer<typeof customerSchema>;
 
-export const airfareTicketSchema = z.object({
+export const seriesTicketSchema = z.object({
   airline: z.string().min(1, 'Airline is required.'),
   ticketNumber: z.string().min(1, 'Ticket number is required.'),
   purchaseDate: z.date({ required_error: 'Purchase date is required.' }),
@@ -53,10 +53,10 @@ export const airfareTicketSchema = z.object({
   seats: z.coerce.number().int().min(0, "Seat count must be non-negative."),
 });
 
-export type AirfareTicketFormValues = z.infer<typeof airfareTicketSchema>;
+export type SeriesTicketFormValues = z.infer<typeof seriesTicketSchema>;
 
 export const invoiceItemSchema = z.object({
-  goodId: z.string().optional(),
+  inventoryItemId: z.string().optional(),
   description: z.string().min(1, 'Description is required.'),
   quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1').default(1),
   price: z.coerce.number().min(0, 'Price must be non-negative.'),
@@ -86,7 +86,7 @@ export const agencySettingsSchema = z.object({
 
 export type AgencySettingsFormValues = z.infer<typeof agencySettingsSchema>;
 
-export const goodSchema = z.object({
+export const inventoryItemSchema = z.object({
   name: z.string().min(1, 'Item name is required.'),
   description: z.string().optional(),
   quantity: z.coerce.number().int().min(0, 'Quantity must be a non-negative integer.'),
@@ -94,4 +94,4 @@ export const goodSchema = z.object({
   sellingPrice: z.coerce.number().min(0, 'Selling price must be non-negative.'),
 });
 
-export type GoodFormValues = z.infer<typeof goodSchema>;
+export type InventoryItemFormValues = z.infer<typeof inventoryItemSchema>;

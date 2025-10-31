@@ -11,7 +11,7 @@ import html2canvas from 'html2canvas';
 import { flightBookingSchema, passengersFormSchema, type FlightBookingFormValues, type PassengersFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useAirfare, type StoredAirfareTicket } from '@/context/AirfareContext';
+import { useSeries, type StoredSeriesTicket } from '@/context/SeriesContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useInvoices } from '@/context/InvoiceContext';
 import { AppLogo } from '@/components/app-logo';
@@ -27,7 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 
 type SearchResult = {
-  availableTickets: StoredAirfareTicket[];
+  availableTickets: StoredSeriesTicket[];
   passengers: number;
 }
 
@@ -35,15 +35,15 @@ type BookingState =
   | { step: 'idle' }
   | { step: 'loading' }
   | { step: 'results', result: SearchResult }
-  | { step: 'passenger-details', ticket: StoredAirfareTicket, passengers: number }
-  | { step: 'confirmation', ticket: StoredAirfareTicket, passengersData: PassengersFormValues };
+  | { step: 'passenger-details', ticket: StoredSeriesTicket, passengers: number }
+  | { step: 'confirmation', ticket: StoredSeriesTicket, passengersData: PassengersFormValues };
 
 
 export default function BookFlightPage() {
   const [bookingState, setBookingState] = useState<BookingState>({ step: 'idle' });
   const { toast } = useToast();
   const { settings } = useSettings();
-  const { tickets, bookSeats } = useAirfare();
+  const { tickets, bookSeats } = useSeries();
   const { addInvoice } = useInvoices();
 
   const searchForm = useForm<FlightBookingFormValues>({
@@ -97,7 +97,7 @@ export default function BookFlightPage() {
     }
   };
   
-  const handleSelectFlight = (ticket: StoredAirfareTicket, passengers: number) => {
+  const handleSelectFlight = (ticket: StoredSeriesTicket, passengers: number) => {
     replace(Array(passengers).fill({ name: '', email: '', contact: '' }));
     setBookingState({ step: 'passenger-details', ticket, passengers });
   }
@@ -538,8 +538,7 @@ export default function BookFlightPage() {
                     )}
                     Find Flights
                   </Button>
-                </form>
-              </Form>
+                </form>              </Form>
             </CardContent>
           </Card>
         </div>

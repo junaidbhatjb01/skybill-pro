@@ -12,7 +12,7 @@ import { invoiceSchema, type InvoiceFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useInvoices } from '@/context/InvoiceContext';
-import { useGoods } from '@/context/GoodContext';
+import { useInventory } from '@/context/InventoryContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -28,7 +28,7 @@ export default function CreateInvoicePage() {
   const router = useRouter();
   const { toast } = useToast();
   const { addInvoice } = useInvoices();
-  const { goods } = useGoods();
+  const { inventory } = useInventory();
   
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema),
@@ -80,15 +80,15 @@ export default function CreateInvoicePage() {
     }
   };
 
-  const handleGoodSelect = (goodId: string, index: number) => {
-    const selectedGood = goods?.find(g => g.id === goodId);
-    if (selectedGood) {
+  const handleInventoryItemSelect = (inventoryItemId: string, index: number) => {
+    const selectedItem = inventory?.find(i => i.id === inventoryItemId);
+    if (selectedItem) {
       update(index, {
-        goodId: selectedGood.id,
-        description: selectedGood.name,
+        inventoryItemId: selectedItem.id,
+        description: selectedItem.name,
         quantity: 1,
-        price: selectedGood.sellingPrice,
-        amount: selectedGood.sellingPrice,
+        price: selectedItem.sellingPrice,
+        amount: selectedItem.sellingPrice,
       });
     }
   };
@@ -240,7 +240,7 @@ export default function CreateInvoicePage() {
             </CardHeader>
             <CardContent className="space-y-4">
               {fields.map((item, index) => {
-                const selectedGood = goods?.find(g => g.id === item.goodId);
+                const selectedInventoryItem = inventory?.find(i => i.id === item.inventoryItemId);
                 return (
                 <div key={item.id} className="flex items-start gap-4">
                   <div className="grid gap-2 flex-1">
@@ -248,19 +248,19 @@ export default function CreateInvoicePage() {
                     <div className="flex gap-2">
                        <FormField
                           control={form.control}
-                          name={`items.${index}.goodId`}
+                          name={`items.${index}.inventoryItemId`}
                           render={({ field }) => (
                             <FormItem className="w-1/3">
-                              <Select onValueChange={(value) => handleGoodSelect(value, index)} value={field.value}>
+                              <Select onValueChange={(value) => handleInventoryItemSelect(value, index)} value={field.value}>
                                 <FormControl>
                                   <SelectTrigger>
-                                    <SelectValue placeholder="Select a good" />
+                                    <SelectValue placeholder="Select an item" />
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                  {goods?.map(good => (
-                                    <SelectItem key={good.id} value={good.id} disabled={good.quantity === 0}>
-                                      {good.name} (Qty: {good.quantity})
+                                  {inventory?.map(invItem => (
+                                    <SelectItem key={invItem.id} value={invItem.id} disabled={invItem.quantity === 0}>
+                                      {invItem.name} (Qty: {invItem.quantity})
                                     </SelectItem>
                                   ))}
                                 </SelectContent>
@@ -275,7 +275,7 @@ export default function CreateInvoicePage() {
                           render={({ field }) => (
                             <FormItem className="flex-1">
                               <FormControl>
-                                <Input {...field} placeholder="Or enter custom item" disabled={!!item.goodId} />
+                                <Input {...field} placeholder="Or enter custom item" disabled={!!item.inventoryItemId} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -290,7 +290,7 @@ export default function CreateInvoicePage() {
                       <FormItem>
                          <FormLabel className={cn(index !== 0 && "sr-only")}>Qty</FormLabel>
                         <FormControl>
-                          <Input type="number" {...field} placeholder="1" className="w-20" onChange={e => field.onChange(parseInt(e.target.value) || 1)} min="1" max={selectedGood?.quantity} />
+                          <Input type="number" {...field} placeholder="1" className="w-20" onChange={e => field.onChange(parseInt(e.target.value) || 1)} min="1" max={selectedInventoryItem?.quantity} />
                         </FormControl>
                          <FormMessage />
                       </FormItem>
@@ -303,7 +303,7 @@ export default function CreateInvoicePage() {
                       <FormItem>
                           <FormLabel className={cn(index !== 0 && "sr-only")}>Price (INR)</FormLabel>
                         <FormControl>
-                          <Input type="number" {...field} placeholder="0.00" className="w-28" onChange={e => field.onChange(parseFloat(e.target.value) || 0)} disabled={!!item.goodId}/>
+                          <Input type="number" {...field} placeholder="0.00" className="w-28" onChange={e => field.onChange(parseFloat(e.target.value) || 0)} disabled={!!item.inventoryItemId}/>
                         </FormControl>
                           <FormMessage />
                       </FormItem>

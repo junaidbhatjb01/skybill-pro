@@ -5,9 +5,9 @@ import { useForm } from 'react-hook-form';
 import { Loader2, PlusCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-import { goodSchema, type GoodFormValues } from '@/lib/schemas';
+import { inventoryItemSchema, type InventoryItemFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
-import { useGoods } from '@/context/GoodContext';
+import { useInventory } from '@/context/InventoryContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,13 +16,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
-export default function AddGoodPage() {
+export default function AddInventoryItemPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addGood } = useGoods();
+  const { addInventoryItem } = useInventory();
   
-  const form = useForm<GoodFormValues>({
-    resolver: zodResolver(goodSchema),
+  const form = useForm<InventoryItemFormValues>({
+    resolver: zodResolver(inventoryItemSchema),
     defaultValues: {
       name: '',
       description: '',
@@ -32,19 +32,18 @@ export default function AddGoodPage() {
     },
   });
 
-  const onSubmit = async (values: GoodFormValues) => {
-    // No more try/catch. Let errors be caught by the global handler.
-    await addGood(values);
+  const onSubmit = async (values: InventoryItemFormValues) => {
+    await addInventoryItem(values);
     toast({
-      title: 'Good Added',
+      title: 'Item Added',
       description: `Successfully added ${values.name} to inventory.`,
     });
-    router.push('/goods');
+    router.push('/inventory');
   };
 
   return (
     <div>
-      <PageHeader title="Add New Good to Inventory" description="Enter the details of the new item." />
+      <PageHeader title="Add New Item to Inventory" description="Enter the details of the new item." />
       <Card className="max-w-2xl mx-auto">
         <CardHeader>
           <CardTitle>Item Information</CardTitle>

@@ -7,10 +7,10 @@ import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { useEffect } from 'react';
 
-import { airfareTicketSchema, type AirfareTicketFormValues } from '@/lib/schemas';
+import { seriesTicketSchema, type SeriesTicketFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useAirfare } from '@/context/AirfareContext';
+import { useSeries } from '@/context/SeriesContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,10 +24,10 @@ import { Calendar } from '@/components/ui/calendar';
 export default function AddTicketPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addTicket } = useAirfare();
+  const { addTicket } = useSeries();
   
-  const form = useForm<AirfareTicketFormValues>({
-    resolver: zodResolver(airfareTicketSchema),
+  const form = useForm<SeriesTicketFormValues>({
+    resolver: zodResolver(seriesTicketSchema),
     defaultValues: {
       status: 'available',
       purchaseDate: new Date(),
@@ -46,14 +46,14 @@ export default function AddTicketPage() {
     form.setValue('sellingPrice', newSellingPrice);
   }, [costPrice, markup, form]);
 
-  const onSubmit = async (values: AirfareTicketFormValues) => {
+  const onSubmit = async (values: SeriesTicketFormValues) => {
     try {
       await addTicket(values);
       toast({
         title: 'Ticket Added',
         description: `Successfully added ticket #${values.ticketNumber}.`,
       });
-      router.push('/airfare');
+      router.push('/series');
     } catch (error) {
       console.error("Failed to add ticket", error);
       toast({
@@ -66,7 +66,7 @@ export default function AddTicketPage() {
 
   return (
     <div>
-      <PageHeader title="Add New Airfare Ticket" description="Enter the details of the pre-purchased ticket." />
+      <PageHeader title="Add New Series Ticket" description="Enter the details of the pre-purchased ticket." />
       <Card className="max-w-3xl mx-auto">
         <CardHeader>
           <CardTitle>Ticket Details</CardTitle>

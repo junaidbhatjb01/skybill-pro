@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Eye, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useAirfare } from '@/context/AirfareContext';
+import { useSeries } from '@/context/SeriesContext';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -22,14 +22,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-export default function AirfarePage() {
-  const { tickets, isLoading } = useAirfare();
+export default function SeriesPage() {
+  const { tickets, isLoading } = useSeries();
 
   return (
     <div>
-      <PageHeader title="Airfare Management" description="Manage your pre-purchased air tickets.">
+      <PageHeader title="Series Management" description="Manage your pre-purchased tickets.">
         <Button asChild>
-          <Link href="/airfare/new">
+          <Link href="/series/new">
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Ticket
           </Link>
@@ -63,7 +63,7 @@ export default function AirfarePage() {
                 tickets.map((ticket) => (
                   <TableRow key={ticket.id}>
                     <TableCell>
-                       <Link href={`/airfare/${encodeURIComponent(ticket.id)}`} className="font-medium text-primary hover:underline">
+                       <Link href={`/series/${encodeURIComponent(ticket.id)}`} className="font-medium text-primary hover:underline">
                         {ticket.airline}
                       </Link>
                       <div className="text-xs text-muted-foreground">{ticket.ticketNumber}</div>
@@ -86,7 +86,7 @@ export default function AirfarePage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                            <DropdownMenuItem asChild>
-                            <Link href={`/airfare/${encodeURIComponent(ticket.id)}`}>
+                            <Link href={`/series/${encodeURIComponent(ticket.id)}`}>
                               <Eye className="mr-2 h-4 w-4" />
                               View
                             </Link>
