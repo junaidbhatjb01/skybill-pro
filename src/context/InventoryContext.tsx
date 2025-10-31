@@ -1,10 +1,8 @@
-
 'use client';
 
 import React, { createContext, useContext, ReactNode } from 'react';
-import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
-import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
-import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp, doc } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import type { InventoryItemFormValues } from '@/lib/schemas';
 
 export type StoredInventoryItem = InventoryItemFormValues & {
@@ -28,7 +26,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
 
   const inventoryQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return collection(firestore, 'agencies', user.uid, 'goods');
+    return collection(firestore, 'agencies', user.uid, 'inventory');
   }, [firestore, user]);
 
   const { data: inventory, isLoading } = useCollection<StoredInventoryItem>(inventoryQuery);
@@ -37,7 +35,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
     if (!firestore || !user) {
       throw new Error('User or Firestore is not available.');
     }
-    const collectionRef = collection(firestore, 'agencies', user.uid, 'goods');
+    const collectionRef = collection(firestore, 'agencies', user.uid, 'inventory');
     const data = {
       ...item,
       agencyId: user.uid,
@@ -50,7 +48,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
     if (!firestore || !user) {
       throw new Error('User or Firestore is not available.');
     }
-    const docRef = doc(firestore, 'agencies', user.uid, 'goods', itemId);
+    const docRef = doc(firestore, 'agencies', user.uid, 'inventory', itemId);
     const data = {
       quantity: newQuantity,
       updatedAt: serverTimestamp(),
