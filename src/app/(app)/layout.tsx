@@ -167,7 +167,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={handleLogout}>
+                            <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:bg-destructive focus:text-destructive-foreground">
                               <LogOut className="mr-2 h-4 w-4" />
                               <span>Log out</span>
                             </DropdownMenuItem>
