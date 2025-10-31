@@ -167,7 +167,7 @@ export default function SettingsPage() {
             description = "This email address is already registered. Please use a different email.";
         } else if (error.code === 'permission-denied') {
             const permissionError = new FirestorePermissionError({
-              path: `users/${adminUser.uid}`, // Approximate path
+              path: `users/${newStaffUser.uid}`, // Approximate path
               operation: 'create',
               requestResourceData: {
                   email: values.email,
@@ -623,3 +623,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    
