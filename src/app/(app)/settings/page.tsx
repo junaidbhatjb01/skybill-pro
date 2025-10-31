@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload, MoreVertical, UserPlus } from 'lucide-react';
 import React, { useState } from 'react';
-import { useAuth, useFirestore, useUser } from '@/firebase';
+import { useAuth, useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, doc, setDoc, getDocs, query, where } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 
@@ -92,13 +92,21 @@ export default function SettingsPage() {
         }
       });
       setStaff(staffList);
-    } catch (error) {
-      console.error("Error fetching staff: ", error);
-      toast({
-        variant: "destructive",
-        title: "Error fetching staff",
-        description: "Could not load staff members.",
-      });
+    } catch (error: any) {
+      if (error.code === 'permission-denied') {
+        const permissionError = new FirestorePermissionError({
+          path: 'users',
+          operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      } else {
+        console.error("Error fetching staff: ", error);
+        toast({
+          variant: "destructive",
+          title: "Error fetching staff",
+          description: "Could not load staff members.",
+        });
+      }
     } finally {
       setIsStaffLoading(false);
     }
@@ -129,12 +137,12 @@ export default function SettingsPage() {
 
     try {
       // Step 1: Create the user in Firebase Authentication.
-      // This is necessary so they can log in.
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const newStaffUser = userCredential.user;
 
       // Step 2: Create the user document in Firestore with role and agencyId.
       const newUserDoc = {
+        id: newStaffUser.uid,
         name: values.name,
         email: values.email,
         role: values.role,
@@ -143,7 +151,7 @@ export default function SettingsPage() {
       await setDoc(doc(firestore, "users", newStaffUser.uid), newUserDoc);
       
       // Manually trigger a refetch of staff to update the UI
-      fetchStaff();
+      await fetchStaff();
       
       toast({
           title: "Staff Added",
@@ -154,13 +162,21 @@ export default function SettingsPage() {
       staffForm.reset();
 
     } catch (error: any) {
-        console.error("Failed to add staff:", error);
-        
         let description = "An unexpected error occurred.";
         if (error.code === 'auth/email-already-in-use') {
             description = "This email address is already registered. Please use a different email.";
         } else if (error.code === 'permission-denied') {
-             description = "Permission denied. Make sure your security rules are correctly set up.";
+            const permissionError = new FirestorePermissionError({
+              path: `users/${adminUser.uid}`, // Approximate path
+              operation: 'create',
+              requestResourceData: {
+                  email: values.email,
+                  role: values.role,
+                  agencyId: adminUser.uid
+              }
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            return; // Stop execution
         }
         else {
             description = error.message;
@@ -607,5 +623,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    
