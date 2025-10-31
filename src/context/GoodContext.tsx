@@ -35,8 +35,6 @@ export const GoodProvider = ({ children }: { children: ReactNode }) => {
 
   const addGood = (good: GoodFormValues) => {
     if (!firestore || !user) {
-      // This should throw an error that can be caught by the global error handler
-      // if it happens, as it indicates a fundamental issue.
       throw new Error('User or Firestore is not available.');
     }
     const collectionRef = collection(firestore, 'agencies', user.uid, 'goods');
@@ -45,7 +43,6 @@ export const GoodProvider = ({ children }: { children: ReactNode }) => {
       agencyId: user.uid,
       createdAt: serverTimestamp(),
     };
-    // Use the non-blocking helper which correctly handles error emitting.
     addDocumentNonBlocking(collectionRef, data);
   };
 

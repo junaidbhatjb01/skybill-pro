@@ -33,8 +33,6 @@ export default function AddGoodPage() {
   });
 
   const onSubmit = (values: GoodFormValues) => {
-    // Calling addGood directly without try/catch
-    // The context will now handle Firestore errors and emit them globally.
     addGood(values);
     toast({
       title: 'Good Added',
