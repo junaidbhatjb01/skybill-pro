@@ -1,8 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, ReactNode } from 'react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
 import { CustomerFormValues } from '@/lib/schemas';
 
 export type StoredCustomer = CustomerFormValues & {
@@ -14,7 +14,7 @@ export type StoredCustomer = CustomerFormValues & {
 interface CustomerContextType {
   customers: StoredCustomer[] | null;
   isLoading: boolean;
-  addCustomer: (customer: CustomerFormValues) => Promise<void>;
+  addCustomer: (customer: CustomerFormValues) => void;
 }
 
 const CustomerContext = createContext<CustomerContextType | undefined>(undefined);
@@ -31,12 +31,12 @@ export const CustomerProvider = ({ children }: { children: ReactNode }) => {
 
   const { data: customers, isLoading } = useCollection<StoredCustomer>(customersQuery);
 
-  const addCustomer = async (customer: CustomerFormValues) => {
+  const addCustomer = (customer: CustomerFormValues) => {
     if (!firestore || !user) {
       throw new Error('User or Firestore is not available.');
     }
     const collectionRef = collection(firestore, 'customers');
-    await addDoc(collectionRef, {
+    addDocumentNonBlocking(collectionRef, {
       ...customer,
       agencyId: user.uid, // Track which agency added the customer
       createdAt: serverTimestamp(),

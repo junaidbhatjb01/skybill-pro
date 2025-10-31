@@ -1,10 +1,8 @@
-
-
 'use client';
 
 import React, { createContext, useContext, ReactNode } from 'react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
 import type { InvoiceFormValues, InvoiceItemFormValues } from '@/lib/schemas';
 import { useInventory } from '@/context/InventoryContext';
 
@@ -53,7 +51,7 @@ export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
       }
     }
 
-    await addDoc(collectionRef, {
+    addDocumentNonBlocking(collectionRef, {
       ...invoice,
       agencyId: user.uid,
       createdAt: serverTimestamp(),

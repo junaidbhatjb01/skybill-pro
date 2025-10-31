@@ -1,8 +1,8 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { collection, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
-import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import React, { createContext, useContext, ReactNode } from 'react';
+import { collection, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
 import type { SeriesTicketFormValues } from '@/lib/schemas';
 
 export type StoredSeriesTicket = SeriesTicketFormValues & { 
@@ -15,7 +15,7 @@ export type StoredSeriesTicket = SeriesTicketFormValues & {
 interface SeriesContextType {
   tickets: StoredSeriesTicket[] | null;
   isLoading: boolean;
-  addTicket: (ticket: SeriesTicketFormValues) => Promise<void>;
+  addTicket: (ticket: SeriesTicketFormValues) => void;
   bookSeats: (ticketId: string, seatCount: number) => Promise<boolean>;
 }
 
@@ -27,17 +27,17 @@ export const SeriesProvider = ({ children }: { children: ReactNode }) => {
 
   const ticketsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return collection(firestore, 'agencies', user.uid, 'air_tickets');
+    return collection(firestore, 'agencies', user.uid, 'series');
   }, [firestore, user]);
 
   const { data: tickets, isLoading } = useCollection<StoredSeriesTicket>(ticketsQuery);
 
-  const addTicket = async (ticket: SeriesTicketFormValues) => {
+  const addTicket = (ticket: SeriesTicketFormValues) => {
     if (!firestore || !user) {
       throw new Error('User or Firestore is not available.');
     }
-    const collectionRef = collection(firestore, 'agencies', user.uid, 'air_tickets');
-    await addDoc(collectionRef, {
+    const collectionRef = collection(firestore, 'agencies', user.uid, 'series');
+    addDocumentNonBlocking(collectionRef, {
       ...ticket,
       agencyId: user.uid,
       createdAt: serverTimestamp(),
@@ -58,7 +58,7 @@ export const SeriesProvider = ({ children }: { children: ReactNode }) => {
     }
     
     try {
-      const docRef = doc(firestore, 'agencies', user.uid, 'air_tickets', ticketId);
+      const docRef = doc(firestore, 'agencies', user.uid, 'series', ticketId);
       const updatedSeats = ticket.seats - seatCount;
       const newStatus = updatedSeats === 0 ? 'sold' : ticket.status;
 

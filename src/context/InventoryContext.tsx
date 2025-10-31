@@ -14,7 +14,7 @@ export type StoredInventoryItem = InventoryItemFormValues & {
 interface InventoryContextType {
   inventory: StoredInventoryItem[] | null;
   isLoading: boolean;
-  addInventoryItem: (item: InventoryItemFormValues) => Promise<void>;
+  addInventoryItem: (item: InventoryItemFormValues) => void;
   updateInventoryItemQuantity: (itemId: string, newQuantity: number) => Promise<void>;
 }
 
@@ -31,7 +31,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
 
   const { data: inventory, isLoading } = useCollection<StoredInventoryItem>(inventoryQuery);
 
-  const addInventoryItem = async (item: InventoryItemFormValues) => {
+  const addInventoryItem = (item: InventoryItemFormValues) => {
     if (!firestore || !user) {
       throw new Error('User or Firestore is not available.');
     }
