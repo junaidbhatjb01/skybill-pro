@@ -107,41 +107,51 @@ export default function BookFlightPage() {
 
     const { ticket } = bookingState;
     const passengerCount = passengersData.passengers.length;
-    const success = bookSeats(ticket.id, passengerCount);
+    
+    try {
+      const success = await bookSeats(ticket.id, passengerCount);
 
-    if (success) {
-      toast({
-        title: 'Booking Successful!',
-        description: `${passengerCount} seat(s) booked on ${ticket.airline} flight ${ticket.ticketNumber}.`,
-      });
+      if (success) {
+        toast({
+          title: 'Booking Successful!',
+          description: `${passengerCount} seat(s) booked on ${ticket.airline} flight ${ticket.ticketNumber}.`,
+        });
 
-      // Auto-generate invoice
-      const totalAmount = ticket.sellingPrice * passengerCount;
-      await addInvoice({
-        customer: passengersData.passengers[0].name,
-        invoiceDate: new Date(),
-        dueDate: new Date(),
-        items: [{
-          description: `Flight Ticket: ${ticket.airline} ${ticket.ticketNumber} - ${ticket.sector} for ${passengerCount} passenger(s)`,
-          quantity: 1,
-          price: totalAmount,
-          amount: totalAmount,
-        }],
-        status: 'paid',
-      });
-      toast({
-        title: 'Invoice Generated',
-        description: `Invoice for ${passengersData.passengers[0].name} has been created.`,
-      });
+        // Auto-generate invoice
+        const totalAmount = ticket.sellingPrice * passengerCount;
+        await addInvoice({
+          customer: passengersData.passengers[0].name,
+          invoiceDate: new Date(),
+          dueDate: new Date(),
+          items: [{
+            description: `Flight Ticket: ${ticket.airline} ${ticket.ticketNumber} - ${ticket.sector} for ${passengerCount} passenger(s)`,
+            quantity: 1,
+            price: totalAmount,
+            amount: totalAmount,
+          }],
+          status: 'paid',
+        });
+        toast({
+          title: 'Invoice Generated',
+          description: `Invoice for ${passengersData.passengers[0].name} has been created.`,
+        });
 
-      setBookingState({ step: 'confirmation', ticket, passengersData });
-    } else {
-       toast({
-        variant: 'destructive',
-        title: 'Booking Failed',
-        description: 'Could not book the requested number of seats. They may have been sold.',
-      });
-       setBookingState({ step: 'results', result: { availableTickets: [ticket], passengers: passengerCount } });
+        setBookingState({ step: 'confirmation', ticket, passengersData });
+      } else {
+         toast({
+          variant: 'destructive',
+          title: 'Booking Failed',
+          description: 'Could not book the requested number of seats. They may have been sold.',
+        });
+         setBookingState({ step: 'results', result: { availableTickets: [ticket], passengers: passengerCount } });
+      }
+    } catch (error: any) {
+        toast({
+            variant: "destructive",
+            title: "Booking Failed",
+            description: error.message || "An unexpected error occurred."
+        });
+        setBookingState({ step: 'idle' });
     }
   }
 
@@ -307,7 +317,7 @@ export default function BookFlightPage() {
                                   </div>
                                 </div>
                               ))}
-                              <Button type="submit" className="w-full">
+                              <Button type="submit" className="w-full" disabled={passengersForm.formState.isSubmitting}>
                                 {passengersForm.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Confirm Booking'}
                               </Button>
                           </form>
@@ -474,7 +484,7 @@ export default function BookFlightPage() {
                               <FormControl>
                                 <Button
                                   variant={'outline'}
-                                  className={cn('pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}
+                                  className={cn('w-full justify-start pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}
                                 >
                                   {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
                                   <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
