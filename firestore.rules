@@ -52,8 +52,11 @@ service cloud.firestore {
       allow delete: if isUserAdminOfAgency(get(/databases/$(database)/documents/users/$(userId)).data.agencyId);
         
       // LIST: Admins can list users if they are querying by their own agencyId.
-      allow list: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
-                     request.query.filters[0].value == request.auth.uid;
+      // This rule is attached to the collection, not the individual document.
+    }
+    
+    match /users/{userId} {
+        allow list: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' && request.query.where.agencyId == request.auth.uid;
     }
 
     // --- Agency Data ---
