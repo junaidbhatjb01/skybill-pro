@@ -5,12 +5,15 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import { format } from 'date-fns';
 import { useState } from 'react';
 import { CalendarIcon, Loader2, PlaneTakeoff, Send, Ticket, CheckCircle, ArrowLeft, Printer, Download, Share2 } from 'lucide-react';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 import { flightBookingSchema, passengersFormSchema, type FlightBookingFormValues, type PassengersFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useAirfare, type StoredAirfareTicket } from '@/context/AirfareContext';
 import { useSettings } from '@/context/SettingsContext';
+import { useInvoices } from '@/context/InvoiceContext';
 import { AppLogo } from '@/components/app-logo';
 
 import { PageHeader } from '@/components/page-header';
@@ -33,7 +36,7 @@ type BookingState =
   | { step: 'loading' }
   | { step: 'results', result: SearchResult }
   | { step: 'passenger-details', ticket: StoredAirfareTicket, passengers: number }
-  | { step: 'confirmation', ticket: StoredAirfareTicket, passengers: PassengersFormValues };
+  | { step: 'confirmation', ticket: StoredAirfareTicket, passengersData: PassengersFormValues };
 
 
 export default function BookFlightPage() {
@@ -41,6 +44,7 @@ export default function BookFlightPage() {
   const { toast } = useToast();
   const { settings } = useSettings();
   const { tickets, bookSeats } = useAirfare();
+  const { addInvoice } = useInvoices();
 
   const searchForm = useForm<FlightBookingFormValues>({
     resolver: zodResolver(flightBookingSchema),
@@ -101,24 +105,94 @@ export default function BookFlightPage() {
   const onPassengerSubmit = (passengersData: PassengersFormValues) => {
     if (bookingState.step !== 'passenger-details') return;
 
-    const { ticket, passengers } = bookingState;
-    const success = bookSeats(ticket.id, passengers);
+    const { ticket } = bookingState;
+    const passengerCount = passengersData.passengers.length;
+    const success = bookSeats(ticket.id, passengerCount);
 
     if (success) {
       toast({
         title: 'Booking Successful!',
-        description: `${passengers} seat(s) booked on ${ticket.airline} flight ${ticket.ticketNumber}.`,
+        description: `${passengerCount} seat(s) booked on ${ticket.airline} flight ${ticket.ticketNumber}.`,
       });
-      setBookingState({ step: 'confirmation', ticket, passengers: passengersData });
+
+      // Auto-generate invoice
+      const totalAmount = ticket.sellingPrice * passengerCount;
+      addInvoice({
+        customer: passengersData.passengers[0].name,
+        invoiceDate: new Date(),
+        dueDate: new Date(),
+        items: [{
+          description: `Flight Ticket: ${ticket.airline} ${ticket.ticketNumber} - ${ticket.sector} for ${passengerCount} passenger(s)`,
+          amount: totalAmount,
+        }],
+        status: 'paid',
+      });
+      toast({
+        title: 'Invoice Generated',
+        description: `Invoice for ${passengersData.passengers[0].name} has been created.`,
+      });
+
+      setBookingState({ step: 'confirmation', ticket, passengersData });
     } else {
        toast({
         variant: 'destructive',
         title: 'Booking Failed',
         description: 'Could not book the requested number of seats. They may have been sold.',
       });
-       setBookingState({ step: 'results', result: { availableTickets: [ticket], passengers: passengers } });
+       setBookingState({ step: 'results', result: { availableTickets: [ticket], passengers: passengerCount } });
     }
   }
+
+  const handlePrint = () => {
+    window.print();
+  }
+
+  const handleDownload = () => {
+    const ticketElement = document.getElementById('ticket-to-print');
+    if (ticketElement) {
+      html2canvas(ticketElement, { scale: 2 }).then(canvas => {
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'px',
+          format: [canvas.width, canvas.height]
+        });
+        pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+        pdf.save(`ticket-${bookingState.step === 'confirmation' ? bookingState.ticket.ticketNumber : 'download'}.pdf`);
+      });
+    }
+  };
+
+  const handleShare = async () => {
+    if (bookingState.step !== 'confirmation') return;
+    const { ticket, passengersData } = bookingState;
+    
+    const shareData = {
+      title: `Your Flight Ticket: ${ticket.airline} ${ticket.ticketNumber}`,
+      text: `E-Ticket for ${passengersData.passengers.length} passenger(s) on flight ${ticket.airline} ${ticket.ticketNumber} from ${searchForm.getValues('departureCity')} to ${searchForm.getValues('arrivalCity')}.`,
+      url: window.location.href, // Or a link to a public view of the ticket if available
+    };
+
+    if (navigator.share && navigator.canShare(shareData)) {
+      try {
+        await navigator.share(shareData);
+        toast({ title: 'Ticket shared successfully!' });
+      } catch (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Error sharing ticket',
+          description: 'There was an issue trying to share the ticket.',
+        });
+      }
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Sharing not supported',
+        description: 'Your browser does not support the Web Share API.',
+      });
+    }
+  };
+
 
   const resetBooking = () => {
     setBookingState({ step: 'idle' });
@@ -178,7 +252,7 @@ export default function BookFlightPage() {
       case 'passenger-details':
         return (
           <div>
-              <Button variant="ghost" onClick={() => setBookingState({ step: 'results', result: { availableTickets: [bookingState.ticket], passengers: bookingState.passengers } })} className="mb-4">
+              <Button variant="ghost" onClick={() => setBookingState({ step: 'results', result: { availableTickets: [bookingState.ticket], passengers: bookingState.passengers } })} className="mb-4 no-print">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Back to results
               </Button>
               <Card>
@@ -242,10 +316,10 @@ export default function BookFlightPage() {
         );
 
       case 'confirmation':
-        const { ticket, passengers } = bookingState;
+        const { ticket, passengersData } = bookingState;
         return (
           <div className="space-y-6">
-              <div className="text-center">
+              <div className="text-center no-print">
                 <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-2" />
                 <h3 className="text-2xl font-semibold">Booking Confirmed!</h3>
                 <p className="text-muted-foreground">Your e-ticket has been generated.</p>
@@ -289,7 +363,7 @@ export default function BookFlightPage() {
                     <div>
                         <h4 className="font-semibold mb-2">Passengers</h4>
                         <div className="space-y-2">
-                        {passengers.passengers.map((p, i) => (
+                        {passengersData.passengers.map((p, i) => (
                              <div key={i} className="text-sm">
                                 <p><span className="font-medium">{p.name}</span> ({p.email}, {p.contact})</p>
                              </div>
@@ -306,28 +380,28 @@ export default function BookFlightPage() {
                       </div>
                        <div>
                         <p className="text-sm text-muted-foreground">Passengers</p>
-                        <p className="font-semibold">{passengers.passengers.length}</p>
+                        <p className="font-semibold">{passengersData.passengers.length}</p>
                       </div>
                        <div className="text-right">
                         <p className="text-sm text-muted-foreground">Total Price</p>
-                        <p className="font-bold text-lg text-primary">₹{(ticket.sellingPrice * passengers.passengers.length).toLocaleString('en-IN')}</p>
+                        <p className="font-bold text-lg text-primary">₹{(ticket.sellingPrice * passengersData.passengers.length).toLocaleString('en-IN')}</p>
                       </div>
                     </div>
                 </CardContent>
               </Card>
 
-              <div className="text-center space-x-2">
-                <Button onClick={() => window.print()}>
+              <div className="text-center space-x-2 no-print">
+                <Button onClick={handlePrint}>
                   <Printer className="mr-2 h-4 w-4"/> Print
                 </Button>
-                <Button variant="outline">
+                <Button variant="outline" onClick={handleDownload}>
                   <Download className="mr-2 h-4 w-4"/> Download
                 </Button>
-                 <Button variant="outline">
+                 <Button variant="outline" onClick={handleShare}>
                   <Share2 className="mr-2 h-4 w-4"/> Share
                 </Button>
               </div>
-              <div className="text-center mt-4">
+              <div className="text-center mt-4 no-print">
                 <Button onClick={resetBooking}>Book Another Flight</Button>
               </div>
           </div>
@@ -348,7 +422,7 @@ export default function BookFlightPage() {
     <div>
       <PageHeader title="Book a Flight" description="Find and book flights from your pre-purchased ticket inventory." />
       <div className="grid gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-1 no-print">
            <Card className={cn(bookingState.step !== 'idle' && bookingState.step !== 'loading' && 'hidden lg:block')}>
             <CardHeader>
               <CardTitle>Search Flights</CardTitle>
@@ -471,8 +545,8 @@ export default function BookFlightPage() {
           </Card>
         </div>
         <div className="lg:col-span-2">
-          <Card className="min-h-full">
-            <CardHeader>
+          <Card className="min-h-full print-container">
+            <CardHeader className="no-print">
               <CardTitle>Booking Status</CardTitle>
               <CardDescription>Your booking details will appear here.</CardDescription>
             </CardHeader>
