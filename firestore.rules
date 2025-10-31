@@ -57,6 +57,7 @@ service cloud.firestore {
       function isOwner(userId) {
         return request.auth != null && request.auth.uid == userId;
       }
+      
       // An admin of the same agency can read staff data
       function isAdminOfAgency(agencyId) {
         let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));

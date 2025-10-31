@@ -80,9 +80,7 @@ export default function SettingsPage() {
     setIsStaffLoading(true);
     try {
       const usersRef = collection(firestore, 'users');
-      // A user can be an admin of their own agency, or staff of another.
-      // We will only show staff members they have added.
-      const q = query(usersRef, where('agencyId', '==', adminUser.uid), where('role', '==', 'staff'));
+      const q = query(usersRef, where('agencyId', '==', adminUser.uid));
       const querySnapshot = await getDocs(q);
       const staffList: UserData[] = [];
       querySnapshot.forEach((doc) => {
@@ -119,44 +117,36 @@ export default function SettingsPage() {
     });
   };
 
-  const onStaffSubmit = async (values: StaffFormValues) => {
+ const onStaffSubmit = async (values: StaffFormValues) => {
     if (!adminUser || !firestore) {
       toast({ variant: 'destructive', title: 'Error', description: 'User not authenticated' });
       return;
     }
     
-    // In a real application, you would call a secure backend function (e.g., a Cloud Function)
-    // to handle user creation and association, which can securely check for existing users
-    // and create them if necessary.
-    //
-    // For example:
-    // const addStaffMember = httpsCallable(functions, 'addStaffMember');
-    // await addStaffMember(values);
-    
     try {
-        // This is a simplified client-side implementation for demonstration.
-        // It will fail if the email is already in use by another user in Firebase Auth.
-        // The correct approach is to use a backend function.
+      // In a real app, this would be a backend call to a Cloud Function
+      // that handles user creation and prevents email enumeration attacks.
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const newStaffUser = userCredential.user;
 
-        // Placeholder for calling a backend function
-        console.log("Calling backend function to add staff... (placeholder)", values);
-        
-        // Simulating the backend call's success for UI purposes.
-        const newStaffMember = {
-            id: `new-staff-${Math.random()}`, // temporary ID
-            agencyId: adminUser.uid,
-            ...values,
-        };
-        
-        setStaff(prev => [...prev, newStaffMember]);
-        
-        toast({
-            title: "Staff Added (Simulated)",
-            description: `${values.name} has been added.`,
-        });
+      const newUserDoc = {
+        name: values.name,
+        email: values.email,
+        role: values.role,
+        agencyId: adminUser.uid, // Associate with the admin's agency
+      };
 
-        setIsAddStaffDialogOpen(false);
-        staffForm.reset();
+      await setDoc(doc(firestore, "users", newStaffUser.uid), newUserDoc);
+        
+      setStaff(prev => [...prev, { id: newStaffUser.uid, ...newUserDoc } as UserData]);
+        
+      toast({
+          title: "Staff Added",
+          description: `${values.name} has been added to your agency.`,
+      });
+
+      setIsAddStaffDialogOpen(false);
+      staffForm.reset();
 
     } catch (error: any) {
         console.error("Failed to add staff:", error);
@@ -455,7 +445,7 @@ export default function SettingsPage() {
                         <TableCell>{member.email}</TableCell>
                         <TableCell>{member.role}</TableCell>
                         <TableCell className="text-right">
-                           <Button variant="ghost" size="icon" disabled>
+                           <Button variant="ghost" size="icon">
                             <MoreVertical className="h-4 w-4" />
                           </Button>
                         </TableCell>
@@ -511,7 +501,7 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
       </Tabs>
-      <Dialog open={isAddStaffDialogOpen} onOpenChange={setIsAddStaffDialogOpen}>
+       <Dialog open={isAddStaffDialogOpen} onOpenChange={setIsAddStaffDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add New Staff Member</DialogTitle>
