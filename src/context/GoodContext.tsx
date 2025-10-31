@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, ReactNode } from 'react';
 import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
-import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useUser, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import type { GoodFormValues } from '@/lib/schemas';
 
 export type StoredGood = GoodFormValues & {
@@ -37,10 +37,20 @@ export const GoodProvider = ({ children }: { children: ReactNode }) => {
       throw new Error('User or Firestore is not available.');
     }
     const collectionRef = collection(firestore, 'agencies', user.uid, 'goods');
-    await addDoc(collectionRef, {
+    const data = {
       ...good,
       agencyId: user.uid,
       createdAt: serverTimestamp(),
+    };
+    addDoc(collectionRef, data).catch(error => {
+      errorEmitter.emit(
+        'permission-error',
+        new FirestorePermissionError({
+          path: collectionRef.path,
+          operation: 'create',
+          requestResourceData: data,
+        })
+      );
     });
   };
 
@@ -49,9 +59,19 @@ export const GoodProvider = ({ children }: { children: ReactNode }) => {
       throw new Error('User or Firestore is not available.');
     }
     const docRef = doc(firestore, 'agencies', user.uid, 'goods', goodId);
-    await updateDoc(docRef, {
+    const data = {
       quantity: newQuantity,
       updatedAt: serverTimestamp(),
+    };
+    updateDoc(docRef, data).catch(error => {
+      errorEmitter.emit(
+        'permission-error',
+        new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'update',
+          requestResourceData: data,
+        })
+      );
     });
   };
 
