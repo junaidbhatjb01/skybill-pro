@@ -37,6 +37,9 @@ export default function CreateInvoicePage() {
       invoiceDate: new Date(),
       items: [{ description: '', quantity: 1, price: 0, amount: 0 }],
       paymentMethod: 'other',
+      igst: 0,
+      cgst: 0,
+      sgst: 0,
     },
   });
 
@@ -48,6 +51,11 @@ export default function CreateInvoicePage() {
   const watchedItems = useWatch({
     control: form.control,
     name: 'items',
+  });
+  
+  const watchedTaxes = useWatch({
+    control: form.control,
+    name: ['igst', 'cgst', 'sgst'],
   });
 
   useEffect(() => {
@@ -94,7 +102,10 @@ export default function CreateInvoicePage() {
   };
 
 
-  const totalAmount = form.watch('items').reduce((acc, item) => acc + (item.amount || 0), 0);
+  const subtotal = watchedItems.reduce((acc, item) => acc + (item.amount || 0), 0);
+  const [igst, cgst, sgst] = watchedTaxes;
+  const totalAmount = subtotal + (igst || 0) + (cgst || 0) + (sgst || 0);
+
 
   return (
     <div>
@@ -363,14 +374,62 @@ export default function CreateInvoicePage() {
 
               <Separator className="my-6" />
 
-              <div className="flex justify-end items-center">
-                <div className="text-right">
-                  <p className="text-muted-foreground">Total Amount</p>
-                  <p className="text-2xl font-bold">
-                    ₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </p>
+                <div className="flex justify-end">
+                    <div className="w-full max-w-sm space-y-4">
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Subtotal</span>
+                            <span>₹{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-4">
+                            <FormField
+                                control={form.control}
+                                name="igst"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>IGST (₹)</FormLabel>
+                                    <FormControl>
+                                    <Input type="number" placeholder="0.00" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="cgst"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>CGST (₹)</FormLabel>
+                                    <FormControl>
+                                    <Input type="number" placeholder="0.00" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="sgst"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>SGST (₹)</FormLabel>
+                                    <FormControl>
+                                    <Input type="number" placeholder="0.00" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                        </div>
+                        <Separator />
+                        <div className="flex justify-between items-center">
+                            <span className="text-lg font-bold">Total Amount</span>
+                            <span className="text-2xl font-bold">
+                                ₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                        </div>
+                    </div>
                 </div>
-              </div>
             </CardContent>
           </Card>
 

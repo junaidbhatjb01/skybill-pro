@@ -71,6 +71,9 @@ export const invoiceSchema = z.object({
   items: z.array(invoiceItemSchema).min(1, 'At least one item is required.'),
   status: z.enum(['draft', 'sent', 'paid', 'overdue']),
   paymentMethod: z.enum(['cash', 'upi', 'bank_transfer', 'other']).optional(),
+  igst: z.coerce.number().min(0).optional(),
+  cgst: z.coerce.number().min(0).optional(),
+  sgst: z.coerce.number().min(0).optional(),
 });
 
 export type InvoiceFormValues = z.infer<typeof invoiceSchema>;
