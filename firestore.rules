@@ -10,12 +10,12 @@
  * - /agencies/{agencyId}/staff_accounts/{staffAccountId}: Staff accounts belonging to an agency.
  * - /customers/{customerId}: Customer details. This collection is publicly readable.
  * - /agencies/{agencyId}/invoices/{invoiceId}: Invoices belonging to an agency.
- * - /agencies/{agencyId}/air_tickets/{airTicketId}: Air tickets belonging to an agency.
+ * - /agencies/{agencyId}/series/{seriesId}: Air tickets belonging to an agency.
  * - /agencies/{agencyId}/inventory/{inventoryId}: Goods belonging to an agency for inventory.
  * - /agencies/{agencyId}/reports/{reportId}: Reports belonging to an agency.
  *
  * Key Security Decisions:
- * - Agencies are self-owned, and only the agency owner can manage their staff accounts, invoices, air tickets, inventory, and reports.
+ * - Agencies are self-owned, and only the agency owner can manage their staff accounts, invoices, series tickets, inventory, and reports.
  * - Customer data is publicly readable by all authenticated users.
  * - The `agencyId` is denormalized into related documents to avoid `get()` calls in security rules.
  * - No listing of all agencies is allowed.
@@ -114,12 +114,12 @@ service cloud.firestore {
 
     /**
      * @description: Enforces air ticket management only by the owning agency.
-     * @path: /agencies/{agencyId}/air_tickets/{airTicketId}
-     * @allow: Agency 'agency123' can create air ticket 'ticket1' under /agencies/agency123/air_tickets/ticket1. (create)
-     * @deny: Agency 'otherAgency' cannot create air ticket 'ticket1' under /agencies/agency123/air_tickets/ticket1. (create)
+     * @path: /agencies/{agencyId}/series/{seriesId}
+     * @allow: Agency 'agency123' can create air ticket 'ticket1' under /agencies/agency123/series/ticket1. (create)
+     * @deny: Agency 'otherAgency' cannot create air ticket 'ticket1' under /agencies/agency123/series/ticket1. (create)
      * @principle: Enforces ownership for writes; validates relational integrity.
      */
-    match /agencies/{agencyId}/air_tickets/{airTicketId} {
+    match /agencies/{agencyId}/series/{seriesId} {
       function isOwner(agencyId) {
         return request.auth != null && request.auth.uid == agencyId;
       }
