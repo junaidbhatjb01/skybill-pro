@@ -45,3 +45,13 @@ export const invoiceSchema = z.object({
 });
 
 export type InvoiceFormValues = z.infer<typeof invoiceSchema>;
+
+export const agencySettingsSchema = z.object({
+  companyName: z.string().min(1, 'Company name is required.'),
+  companyEmail: z.string().email('Invalid email address.').optional().or(z.literal('')),
+  companyPhone: z.string().optional(),
+  companyAddress: z.string().optional(),
+  logo: z.string().optional(),
+});
+
+export type AgencySettingsFormValues = z.infer<typeof agencySettingsSchema>;
