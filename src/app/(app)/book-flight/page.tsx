@@ -4,12 +4,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { format } from 'date-fns';
 import { useState } from 'react';
-import { CalendarIcon, Loader2, PlaneTakeoff, Send, Ticket, CheckCircle } from 'lucide-react';
+import { CalendarIcon, Loader2, PlaneTakeoff, Send, Ticket, CheckCircle, UserCircle, ArrowLeft } from 'lucide-react';
 
-import { flightBookingSchema, type FlightBookingFormValues } from '@/lib/schemas';
+import { flightBookingSchema, passengerDetailsSchema, type FlightBookingFormValues, type PassengerDetailsFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useAirfare, type StoredAirfareTicket } from '@/context/AirfareContext';
+import { useSettings } from '@/context/SettingsContext';
+import { AppLogo } from '@/components/app-logo';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,20 +21,28 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
 
 type SearchResult = {
   availableTickets: StoredAirfareTicket[];
   passengers: number;
 }
 
+type BookingState = 
+  | { step: 'idle' }
+  | { step: 'loading' }
+  | { step: 'results', result: SearchResult }
+  | { step: 'passenger-details', ticket: StoredAirfareTicket, passengers: number }
+  | { step: 'confirmation', ticket: StoredAirfareTicket, passenger: PassengerDetailsFormValues, passengers: number };
+
+
 export default function BookFlightPage() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
-  const [bookingConfirmation, setBookingConfirmation] = useState<StoredAirfareTicket | null>(null);
+  const [bookingState, setBookingState] = useState<BookingState>({ step: 'idle' });
   const { toast } = useToast();
+  const { settings } = useSettings();
   const { tickets, bookSeats } = useAirfare();
 
-  const form = useForm<FlightBookingFormValues>({
+  const searchForm = useForm<FlightBookingFormValues>({
     resolver: zodResolver(flightBookingSchema),
     defaultValues: {
       numberOfPassengers: 1,
@@ -40,13 +50,14 @@ export default function BookFlightPage() {
       departureDate: new Date(),
     },
   });
+  
+  const passengerForm = useForm<PassengerDetailsFormValues>({
+    resolver: zodResolver(passengerDetailsSchema),
+  });
 
-  const onSubmit = async (values: FlightBookingFormValues) => {
-    setIsLoading(true);
-    setSearchResult(null);
-    setBookingConfirmation(null);
+  const onSearchSubmit = async (values: FlightBookingFormValues) => {
+    setBookingState({ step: 'loading' });
 
-    // Simulate a network delay
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     try {
@@ -57,13 +68,14 @@ export default function BookFlightPage() {
       );
 
       if (availableTickets.length > 0) {
-        setSearchResult({ availableTickets, passengers: values.numberOfPassengers });
+        setBookingState({ step: 'results', result: { availableTickets, passengers: values.numberOfPassengers } });
       } else {
          toast({
           variant: 'destructive',
           title: 'No Flights Found',
           description: 'We couldn\'t find any tickets in your inventory for the selected route and passenger count.',
         });
+        setBookingState({ step: 'idle' });
       }
     } catch (error) {
       console.error('Error finding flights:', error);
@@ -72,110 +84,223 @@ export default function BookFlightPage() {
         title: 'An error occurred',
         description: 'Failed to find flights. Please try again.',
       });
-    } finally {
-      setIsLoading(false);
+      setBookingState({ step: 'idle' });
     }
   };
   
-  const handleBookNow = (ticket: StoredAirfareTicket, passengers: number) => {
+  const handleSelectFlight = (ticket: StoredAirfareTicket, passengers: number) => {
+    setBookingState({ step: 'passenger-details', ticket, passengers });
+  }
+
+  const onPassengerSubmit = (passengerData: PassengerDetailsFormValues) => {
+    if (bookingState.step !== 'passenger-details') return;
+
+    const { ticket, passengers } = bookingState;
     const success = bookSeats(ticket.id, passengers);
+
     if (success) {
       toast({
         title: 'Booking Successful!',
         description: `${passengers} seat(s) booked on ${ticket.airline} flight ${ticket.ticketNumber}.`,
       });
-      setBookingConfirmation(ticket);
-      setSearchResult(null); // Clear search results after booking
+      setBookingState({ step: 'confirmation', ticket, passenger: passengerData, passengers });
     } else {
        toast({
         variant: 'destructive',
         title: 'Booking Failed',
         description: 'Could not book the requested number of seats. They may have been sold.',
       });
+       setBookingState({ step: 'results', result: { availableTickets: [ticket], passengers: passengers } });
     }
   }
 
+  const resetBooking = () => {
+    setBookingState({ step: 'idle' });
+    passengerForm.reset();
+  }
+
   const renderContent = () => {
-    if (isLoading) {
-      return (
-        <div className="flex flex-col items-center justify-center h-96 gap-4">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-muted-foreground">Searching your ticket inventory...</p>
-        </div>
-      );
-    }
-    if (bookingConfirmation) {
-      return (
-        <div className="space-y-6 text-center">
-            <CheckCircle className="h-16 w-16 text-green-500 mx-auto" />
-            <h3 className="text-2xl font-semibold">Booking Confirmed!</h3>
-            <p className="text-muted-foreground">A ticket has been generated for your flight.</p>
-            <Card className="text-left bg-background/50">
-              <CardHeader>
-                 <CardTitle>{bookingConfirmation.airline} - {bookingConfirmation.sector}</CardTitle>
-                 <CardDescription>Ticket Number: {bookingConfirmation.ticketNumber}</CardDescription>
-              </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Timings</p>
-                  <p>{bookingConfirmation.departureTime} - {bookingConfirmation.arrivalTime}</p>
+    switch (bookingState.step) {
+      case 'loading':
+        return (
+          <div className="flex flex-col items-center justify-center h-96 gap-4">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            <p className="text-muted-foreground">Searching your ticket inventory...</p>
+          </div>
+        );
+      
+      case 'results':
+        return (
+           <div className="space-y-6">
+              <div>
+                <h3 className="text-lg font-semibold mb-2">Available Flights from Inventory</h3>
+                <div className="space-y-4">
+                    {bookingState.result.availableTickets.map((ticket) => (
+                        <Card key={ticket.id} className="bg-background/50">
+                          <CardContent className="p-4 grid grid-cols-4 items-center gap-4">
+                            <div className="col-span-2 space-y-1">
+                                <p className="font-semibold">{ticket.airline} <span className="text-muted-foreground font-normal">{ticket.ticketNumber}</span></p>
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                    <span>{ticket.departureTime}</span>
+                                    <PlaneTakeoff className="h-4 w-4" />
+                                    <span>{ticket.arrivalTime}</span>
+                                </div>
+                            </div>
+                            <div className="text-right">
+                                <p className="font-bold text-lg text-primary">₹{ticket.sellingPrice.toLocaleString('en-IN')}</p>
+                                <p className="text-xs text-muted-foreground">per passenger</p>
+                            </div>
+                            <div className="text-right">
+                                <Button onClick={() => handleSelectFlight(ticket, bookingState.result.passengers)}>Book Now</Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+                    ))}
                 </div>
-                 <div>
-                  <p className="text-sm text-muted-foreground">Passengers</p>
-                  <p>{form.getValues('numberOfPassengers')}</p>
-                </div>
-                 <div>
-                  <p className="text-sm text-muted-foreground">Date</p>
-                  <p>{format(form.getValues('departureDate'), 'PPP')}</p>
-                </div>
-                 <div className="text-right">
-                  <p className="text-sm text-muted-foreground">Total Price</p>
-                  <p className="font-bold text-lg text-primary">₹{(bookingConfirmation.sellingPrice * form.getValues('numberOfPassengers')).toLocaleString('en-IN')}</p>
-                </div>
-              </CardContent>
-            </Card>
-            <Button onClick={() => setBookingConfirmation(null)}>Book Another Flight</Button>
-        </div>
-      );
-    }
-    if (searchResult) {
-      return (
-         <div className="space-y-6">
-            <div>
-              <h3 className="text-lg font-semibold mb-2">Available Flights from Inventory</h3>
-              <div className="space-y-4">
-                  {searchResult.availableTickets.map((ticket) => (
-                      <Card key={ticket.id} className="bg-background/50">
-                        <CardContent className="p-4 grid grid-cols-4 items-center gap-4">
-                          <div className="col-span-2 space-y-1">
-                              <p className="font-semibold">{ticket.airline} <span className="text-muted-foreground font-normal">{ticket.ticketNumber}</span></p>
-                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                  <span>{ticket.departureTime}</span>
-                                  <PlaneTakeoff className="h-4 w-4" />
-                                  <span>{ticket.arrivalTime}</span>
-                              </div>
-                          </div>
-                          <div className="text-right">
-                              <p className="font-bold text-lg text-primary">₹{ticket.sellingPrice.toLocaleString('en-IN')}</p>
-                              <p className="text-xs text-muted-foreground">per passenger</p>
-                          </div>
-                          <div className="text-right">
-                              <Button onClick={() => handleBookNow(ticket, searchResult.passengers)}>Book Now</Button>
-                          </div>
-                        </CardContent>
-                      </Card>
-                  ))}
               </div>
             </div>
+        );
+
+      case 'passenger-details':
+        return (
+          <div>
+              <Button variant="ghost" onClick={() => setBookingState({ step: 'results', result: { availableTickets: [bookingState.ticket], passengers: bookingState.passengers } })} className="mb-4">
+                <ArrowLeft className="mr-2 h-4 w-4" /> Back to results
+              </Button>
+              <Card>
+                  <CardHeader>
+                      <CardTitle>Passenger Details</CardTitle>
+                      <CardDescription>Enter the primary passenger's information.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                      <Form {...passengerForm}>
+                          <form onSubmit={passengerForm.handleSubmit(onPassengerSubmit)} className="space-y-4">
+                              <FormField
+                                control={passengerForm.control}
+                                name="name"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Full Name</FormLabel>
+                                    <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <FormField
+                                  control={passengerForm.control}
+                                  name="email"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Email Address</FormLabel>
+                                      <FormControl><Input type="email" placeholder="john.doe@example.com" {...field} /></FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={passengerForm.control}
+                                  name="contact"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Mobile Number</FormLabel>
+                                      <FormControl><Input placeholder="+91 98765 43210" {...field} /></FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+                              <Button type="submit" className="w-full">
+                                {passengerForm.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Confirm Booking'}
+                              </Button>
+                          </form>
+                      </Form>
+                  </CardContent>
+              </Card>
           </div>
-      );
+        );
+
+      case 'confirmation':
+        const { ticket, passenger, passengers } = bookingState;
+        return (
+          <div className="space-y-6">
+              <div className="text-center">
+                <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-2" />
+                <h3 className="text-2xl font-semibold">Booking Confirmed!</h3>
+                <p className="text-muted-foreground">Your e-ticket has been generated.</p>
+              </div>
+
+              <Card className="text-left bg-background/50 border-2 border-primary/50 shadow-lg">
+                <CardHeader className="bg-muted/30">
+                  <div className="flex justify-between items-center">
+                    <AppLogo />
+                    <p className="text-sm text-muted-foreground">E-Ticket</p>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-6 space-y-6">
+                    <div className="flex justify-between items-baseline">
+                        <div>
+                           <p className="text-sm text-muted-foreground">Airline</p>
+                           <p className="text-xl font-bold text-primary">{ticket.airline}</p>
+                        </div>
+                        <div className="text-right">
+                           <p className="text-sm text-muted-foreground">Ticket Number</p>
+                           <p className="font-mono text-muted-foreground">{ticket.ticketNumber}</p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-4 items-center text-center">
+                        <div>
+                           <p className="text-2xl font-bold">{ticket.departureTime}</p>
+                           <p className="text-lg">{searchForm.getValues('departureCity').toUpperCase()}</p>
+                        </div>
+                         <div className="flex justify-center items-center">
+                           <Separator className="w-1/4" /><PlaneTakeoff className="h-6 w-6 text-muted-foreground mx-2" /><Separator className="w-1/4" />
+                        </div>
+                        <div className="text-center">
+                           <p className="text-2xl font-bold">{ticket.arrivalTime}</p>
+                           <p className="text-lg">{searchForm.getValues('arrivalCity').toUpperCase()}</p>
+                        </div>
+                    </div>
+                    
+                    <Separator />
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Passenger</p>
+                        <p className="font-semibold">{passenger.name}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Date</p>
+                        <p className="font-semibold">{format(searchForm.getValues('departureDate'), 'PPP')}</p>
+                      </div>
+                       <div>
+                        <p className="text-sm text-muted-foreground">Passengers</p>
+                        <p className="font-semibold">{passengers}</p>
+                      </div>
+                       <div className="text-right">
+                        <p className="text-sm text-muted-foreground">Total Price</p>
+                        <p className="font-bold text-lg text-primary">₹{(ticket.sellingPrice * passengers).toLocaleString('en-IN')}</p>
+                      </div>
+                    </div>
+                </CardContent>
+              </Card>
+
+              <div className="text-center">
+                <Button onClick={resetBooking}>Book Another Flight</Button>
+              </div>
+          </div>
+        );
+
+      case 'idle':
+      default:
+        return (
+          <div className="flex flex-col items-center justify-center h-96 gap-4 border-2 border-dashed rounded-lg">
+              <Ticket className="h-10 w-10 text-muted-foreground" />
+              <p className="text-muted-foreground">Your flight results will be displayed here.</p>
+          </div>
+        );
     }
-    return (
-      <div className="flex flex-col items-center justify-center h-96 gap-4 border-2 border-dashed rounded-lg">
-          <Ticket className="h-10 w-10 text-muted-foreground" />
-          <p className="text-muted-foreground">Your flight results will be displayed here.</p>
-      </div>
-    );
   }
 
   return (
@@ -183,17 +308,17 @@ export default function BookFlightPage() {
       <PageHeader title="Book a Flight" description="Find and book flights from your pre-purchased ticket inventory." />
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="lg:col-span-1">
-          <Card>
+           <Card className={cn(bookingState.step !== 'idle' && bookingState.step !== 'loading' && 'hidden lg:block')}>
             <CardHeader>
               <CardTitle>Search Flights</CardTitle>
               <CardDescription>Fill in the details to find available flights.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <Form {...searchForm}>
+                <form onSubmit={searchForm.handleSubmit(onSearchSubmit)} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField
-                      control={form.control}
+                      control={searchForm.control}
                       name="departureCity"
                       render={({ field }) => (
                         <FormItem>
@@ -206,7 +331,7 @@ export default function BookFlightPage() {
                       )}
                     />
                     <FormField
-                      control={form.control}
+                      control={searchForm.control}
                       name="arrivalCity"
                       render={({ field }) => (
                         <FormItem>
@@ -222,7 +347,7 @@ export default function BookFlightPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField
-                      control={form.control}
+                      control={searchForm.control}
                       name="departureDate"
                       render={({ field }) => (
                         <FormItem className="flex flex-col">
@@ -254,7 +379,7 @@ export default function BookFlightPage() {
                       )}
                     />
                     <FormField
-                      control={form.control}
+                      control={searchForm.control}
                       name="numberOfPassengers"
                       render={({ field }) => (
                         <FormItem>
@@ -269,7 +394,7 @@ export default function BookFlightPage() {
                   </div>
                   
                   <FormField
-                      control={form.control}
+                      control={searchForm.control}
                       name="cabinClass"
                       render={({ field }) => (
                         <FormItem>
@@ -291,8 +416,8 @@ export default function BookFlightPage() {
                       )}
                     />
 
-                  <Button type="submit" className="w-full" disabled={isLoading}>
-                    {isLoading ? (
+                  <Button type="submit" className="w-full" disabled={bookingState.step === 'loading'}>
+                    {bookingState.step === 'loading' ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
                       <Send className="mr-2 h-4 w-4" />
@@ -307,8 +432,8 @@ export default function BookFlightPage() {
         <div className="lg:col-span-2">
           <Card className="min-h-full">
             <CardHeader>
-              <CardTitle>Booking Results</CardTitle>
-              <CardDescription>Available flights from your inventory will appear here.</CardDescription>
+              <CardTitle>Booking Status</CardTitle>
+              <CardDescription>Your booking details will appear here.</CardDescription>
             </CardHeader>
             <CardContent>
               {renderContent()}

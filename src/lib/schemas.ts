@@ -14,6 +14,14 @@ export const flightBookingSchema = z.object({
 
 export type FlightBookingFormValues = z.infer<typeof flightBookingSchema>;
 
+export const passengerDetailsSchema = z.object({
+  name: z.string().min(1, 'Name is required.'),
+  email: z.string().email('Invalid email address.'),
+  contact: z.string().min(1, 'Contact number is required.'),
+});
+
+export type PassengerDetailsFormValues = z.infer<typeof passengerDetailsSchema>;
+
 export const customerSchema = z.object({
   name: z.string().min(1, 'Name is required.'),
   contact: z.string().min(1, 'Contact number is required.'),
