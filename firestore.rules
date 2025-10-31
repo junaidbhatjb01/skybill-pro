@@ -1,3 +1,4 @@
+
 /**
  * @file firestore.rules
  * @description This ruleset enforces a strict data ownership model based on agency ID. Each agency
@@ -51,6 +52,30 @@ service cloud.firestore {
       allow update: if isExistingOwner(agencyId);
       allow delete: if isExistingOwner(agencyId);
     }
+    
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      // An admin of the same agency can read staff data
+      function isAdminOfAgency(agencyId) {
+        return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.agencyId == agencyId
+                && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      }
+      
+      // Allow user to read/write their own data
+      allow get, update: if isOwner(userId);
+      
+      // Allow admin to read staff data
+      allow get: if isAdminOfAgency(resource.data.agencyId);
+      
+      // Allow admin to create new users for their agency
+      allow create: if isAdminOfAgency(request.resource.data.agencyId);
+
+      // Allow admin to list users in their agency
+      allow list: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' && request.query.where[0][2] == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.agencyId;
+    }
+
 
     /**
      * @description Manages customer data associated with a specific agency.

@@ -116,3 +116,12 @@ export const bookingSchema = z.object({
 });
 
 export type BookingFormValues = z.infer<typeof bookingSchema>;
+
+export const staffSchema = z.object({
+    name: z.string().min(1, 'Name is required.'),
+    email: z.string().email('Invalid email address.'),
+    password: z.string().min(6, 'Password must be at least 6 characters.'),
+    role: z.enum(['staff', 'admin']),
+});
+
+export type StaffFormValues = z.infer<typeof staffSchema>;

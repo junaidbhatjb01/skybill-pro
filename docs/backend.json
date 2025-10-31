@@ -1,5 +1,37 @@
+
 {
   "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user account in the system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User, typically the Firebase Auth UID."
+        },
+        "agencyId": {
+          "type": "string",
+          "description": "The ID of the agency this user belongs to. For admins, this is their own UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user, used for login.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user within the agency.",
+          "enum": ["admin", "staff"]
+        }
+      },
+      "required": ["id", "agencyId", "name", "email", "role"]
+    },
     "Agency": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Agency",
@@ -190,6 +222,22 @@
   },
   "firestore": {
     "structure": [
+       {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user accounts, including staff and admins.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user (matches Firebase Auth UID)."
+            }
+          ]
+        }
+      },
       {
         "path": "/agencies/{agencyId}",
         "definition": {
