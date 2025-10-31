@@ -7,6 +7,8 @@ import { AgencySettingsFormValues } from '@/lib/schemas';
 interface SettingsContextType {
   settings: AgencySettingsFormValues;
   setSettings: (settings: AgencySettingsFormValues) => void;
+  backupData: () => void;
+  restoreData: (file: File) => Promise<void>;
 }
 
 const defaultSettings: AgencySettingsFormValues = {
@@ -22,6 +24,15 @@ const defaultSettings: AgencySettingsFormValues = {
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
+
+const LOCAL_STORAGE_KEYS = [
+  'agencySettings',
+  'skybill_tickets',
+  'skybill_customers',
+  'skybill_inventory',
+  'skybill_invoices',
+  'skybill_bookings',
+];
 
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {
   const [settings, setSettings] = useState<AgencySettingsFormValues>(() => {
@@ -45,8 +56,69 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [settings]);
 
+  const backupData = () => {
+    if (typeof window === 'undefined') return;
+
+    const backup: { [key: string]: any } = {};
+    LOCAL_STORAGE_KEYS.forEach(key => {
+      const data = window.localStorage.getItem(key);
+      if (data) {
+        backup[key] = JSON.parse(data);
+      }
+    });
+
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `skybill-backup-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const restoreData = (file: File): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      if (typeof window === 'undefined') return reject(new Error('Window not found.'));
+      
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const backup = JSON.parse(event.target?.result as string);
+          if (typeof backup !== 'object' || backup === null) {
+            throw new Error('Invalid backup file format.');
+          }
+
+          // Clear existing data
+          LOCAL_STORAGE_KEYS.forEach(key => {
+            window.localStorage.removeItem(key);
+          });
+          
+          // Import new data
+          Object.keys(backup).forEach(key => {
+            if (LOCAL_STORAGE_KEYS.includes(key)) {
+              window.localStorage.setItem(key, JSON.stringify(backup[key]));
+            }
+          });
+          
+          resolve();
+
+        } catch (error) {
+          console.error('Failed to parse or restore backup file:', error);
+          reject(error);
+        }
+      };
+      reader.onerror = (error) => {
+        console.error('Failed to read backup file:', error);
+        reject(error);
+      };
+      reader.readAsText(file);
+    });
+  };
+
   return (
-    <SettingsContext.Provider value={{ settings, setSettings }}>
+    <SettingsContext.Provider value={{ settings, setSettings, backupData, restoreData }}>
       {children}
     </SettingsContext.Provider>
   );
@@ -57,7 +129,12 @@ export const useSettings = () => {
   if (context === undefined) {
     // This can happen on pages that don't have the provider, like auth pages.
     // We return default settings so the app doesn't crash.
-    return { settings: defaultSettings, setSettings: () => {} };
+    return { 
+      settings: defaultSettings, 
+      setSettings: () => {},
+      backupData: () => {},
+      restoreData: () => Promise.reject('Not in provider'),
+    };
   }
   return context;
 };

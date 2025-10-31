@@ -1,12 +1,15 @@
+
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode, useMemo } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
 import type { BookingFormValues, PassengerDetailsFormValues } from '@/lib/schemas';
 import { useSeries, type StoredSeriesTicket } from './SeriesContext';
 
+const BOOKINGS_STORAGE_KEY = 'skybill_bookings';
+
 export type StoredBooking = BookingFormValues & {
   id: string;
-  bookingDate: Date;
+  bookingDate: string; // Stored as ISO string
 };
 
 export type PopulatedBooking = {
@@ -29,20 +32,44 @@ const BookingContext = createContext<BookingContextType | undefined>(undefined);
 
 export const BookingProvider = ({ children }: { children: ReactNode }) => {
   const [bookings, setBookings] = useState<StoredBooking[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const { tickets } = useSeries();
+
+  useEffect(() => {
+    try {
+      const storedBookings = window.localStorage.getItem(BOOKINGS_STORAGE_KEY);
+      if (storedBookings) {
+        setBookings(JSON.parse(storedBookings));
+      }
+    } catch (error) {
+      console.error("Failed to load bookings from localStorage", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if(!isLoading) {
+        try {
+            window.localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(bookings));
+        } catch (error) {
+            console.error("Failed to save bookings to localStorage", error);
+        }
+    }
+  }, [bookings, isLoading]);
+
 
   const addBooking = async (booking: BookingFormValues): Promise<string> => {
     const newBooking: StoredBooking = {
       ...booking,
       id: crypto.randomUUID(),
-      bookingDate: new Date(),
+      bookingDate: new Date().toISOString(),
     };
     setBookings(prev => [newBooking, ...prev]);
     return newBooking.id;
   };
 
-  const getBookingById = (id: string): PopulatedBooking | undefined => {
+  const getBookingById = useCallback((id: string): PopulatedBooking | undefined => {
     const booking = bookings.find(b => b.id === id);
     if (!booking) return undefined;
 
@@ -51,12 +78,12 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
 
     return {
       id: booking.id,
-      bookingDate: booking.bookingDate,
+      bookingDate: new Date(booking.bookingDate),
       ticket,
       passengers: booking.passengers,
       searchData: booking.searchData,
     }
-  }
+  }, [bookings, tickets]);
 
 
   return (

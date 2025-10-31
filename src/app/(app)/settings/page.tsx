@@ -3,7 +3,8 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { Loader2, PlusCircle, Upload } from 'lucide-react';
+import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload } from 'lucide-react';
+import React from 'react';
 
 import { agencySettingsSchema, type AgencySettingsFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
@@ -22,12 +23,17 @@ import { Separator } from '@/components/ui/separator';
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const { settings, setSettings } = useSettings();
+  const { settings, setSettings, backupData, restoreData } = useSettings();
+  const restoreInputRef = React.useRef<HTMLInputElement>(null);
 
   const form = useForm<AgencySettingsFormValues>({
     resolver: zodResolver(agencySettingsSchema),
     defaultValues: settings,
   });
+
+  React.useEffect(() => {
+    form.reset(settings);
+  }, [settings, form]);
 
   const onSubmit = (values: AgencySettingsFormValues) => {
     setSettings(values);
@@ -51,14 +57,44 @@ export default function SettingsPage() {
   const logo = form.watch('logo');
   const qrCodeImage = form.watch('qrCodeImage');
 
+  const handleBackup = () => {
+    backupData();
+    toast({
+      title: 'Backup Successful',
+      description: 'Your data has been exported successfully.',
+    });
+  };
+
+  const handleRestore = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      restoreData(file)
+        .then(() => {
+          toast({
+            title: 'Restore Successful',
+            description: 'Your data has been restored. The page will now reload.',
+          });
+          setTimeout(() => window.location.reload(), 2000);
+        })
+        .catch((error) => {
+          toast({
+            variant: 'destructive',
+            title: 'Restore Failed',
+            description: error.message || 'There was an error restoring your data.',
+          });
+        });
+    }
+  };
+
   return (
     <div>
-      <PageHeader title="Settings" description="Manage your agency profile and staff accounts." />
+      <PageHeader title="Settings" description="Manage your agency profile and data." />
       <Tabs defaultValue="profile">
-        <TabsList className="grid w-full grid-cols-3 max-w-lg">
+        <TabsList className="grid w-full grid-cols-4 max-w-2xl">
           <TabsTrigger value="profile">Agency Profile</TabsTrigger>
           <TabsTrigger value="payment">Bank & Payment</TabsTrigger>
           <TabsTrigger value="staff">Staff Accounts</TabsTrigger>
+          <TabsTrigger value="backup">Backup & Restore</TabsTrigger>
         </TabsList>
         <TabsContent value="profile">
           <Form {...form}>
@@ -288,6 +324,43 @@ export default function SettingsPage() {
                   </TableRow>
                 </TableBody>
               </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="backup">
+          <Card>
+            <CardHeader>
+              <CardTitle>Backup & Restore</CardTitle>
+              <CardDescription>Export all your application data to a file, or restore it from a backup.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+               <div className="flex items-center justify-between p-4 border rounded-lg">
+                <div>
+                  <h3 className="font-semibold">Backup Data</h3>
+                  <p className="text-sm text-muted-foreground">Download a JSON file containing all your data.</p>
+                </div>
+                <Button onClick={handleBackup}>
+                  <HardDriveDownload className="mr-2 h-4 w-4" />
+                  Backup Now
+                </Button>
+              </div>
+              <div className="flex items-center justify-between p-4 border rounded-lg">
+                <div>
+                  <h3 className="font-semibold">Restore Data</h3>
+                  <p className="text-sm text-muted-foreground">Upload a JSON backup file to restore your application state.</p>
+                </div>
+                <Button variant="outline" onClick={() => restoreInputRef.current?.click()}>
+                   <HardDriveUpload className="mr-2 h-4 w-4" />
+                  Restore from File
+                </Button>
+                <Input 
+                  type="file" 
+                  className="hidden" 
+                  ref={restoreInputRef} 
+                  accept=".json"
+                  onChange={handleRestore}
+                />
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

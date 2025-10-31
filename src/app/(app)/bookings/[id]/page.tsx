@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -154,7 +155,7 @@ export default function BookingDetailPage() {
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                     <div>
                     <p className="text-sm text-muted-foreground">Date</p>
-                    <p className="font-semibold">{format(searchData.departureDate, 'PPP')}</p>
+                    <p className="font-semibold">{format(new Date(searchData.departureDate), 'PPP')}</p>
                     </div>
                     <div>
                     <p className="text-sm text-muted-foreground">Passengers</p>

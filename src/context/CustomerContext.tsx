@@ -1,12 +1,15 @@
+
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { CustomerFormValues } from '@/lib/schemas';
+
+const CUSTOMERS_STORAGE_KEY = 'skybill_customers';
 
 export type StoredCustomer = CustomerFormValues & {
   id: string;
   agencyId: string;
-  createdAt: Date;
+  createdAt: string; // Stored as ISO string
 };
 
 interface CustomerContextType {
@@ -19,14 +22,38 @@ const CustomerContext = createContext<CustomerContextType | undefined>(undefined
 
 export const CustomerProvider = ({ children }: { children: ReactNode }) => {
   const [customers, setCustomers] = useState<StoredCustomer[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    try {
+      const storedCustomers = window.localStorage.getItem(CUSTOMERS_STORAGE_KEY);
+      if (storedCustomers) {
+        setCustomers(JSON.parse(storedCustomers));
+      }
+    } catch (error) {
+      console.error("Failed to load customers from localStorage", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if(!isLoading) {
+        try {
+            window.localStorage.setItem(CUSTOMERS_STORAGE_KEY, JSON.stringify(customers));
+        } catch (error) {
+            console.error("Failed to save customers to localStorage", error);
+        }
+    }
+  }, [customers, isLoading]);
+
 
   const addCustomer = (customer: CustomerFormValues) => {
     const newCustomer: StoredCustomer = {
       ...customer,
       id: crypto.randomUUID(),
       agencyId: 'local-user', // Placeholder
-      createdAt: new Date(),
+      createdAt: new Date().toISOString(),
     };
     setCustomers(prev => [...prev, newCustomer]);
   };

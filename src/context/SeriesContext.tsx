@@ -1,14 +1,18 @@
+
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { SeriesTicketFormValues } from '@/lib/schemas';
+
+const TICKETS_STORAGE_KEY = 'skybill_tickets';
 
 export type StoredSeriesTicket = SeriesTicketFormValues & { 
   id: string;
-  createdAt: Date; 
-  updatedAt: Date;
+  createdAt: string; // Stored as ISO string
+  updatedAt: string; // Stored as ISO string
   agencyId: string;
   initialSeats?: number;
+  purchaseDate: string; // Stored as ISO string
 };
 
 interface SeriesContextType {
@@ -22,15 +26,40 @@ const SeriesContext = createContext<SeriesContextType | undefined>(undefined);
 
 export const SeriesProvider = ({ children }: { children: ReactNode }) => {
   const [tickets, setTickets] = useState<StoredSeriesTicket[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    try {
+      const storedTickets = window.localStorage.getItem(TICKETS_STORAGE_KEY);
+      if (storedTickets) {
+        setTickets(JSON.parse(storedTickets));
+      }
+    } catch (error) {
+      console.error("Failed to load tickets from localStorage", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if(!isLoading) {
+        try {
+            window.localStorage.setItem(TICKETS_STORAGE_KEY, JSON.stringify(tickets));
+        } catch (error) {
+            console.error("Failed to save tickets to localStorage", error);
+        }
+    }
+  }, [tickets, isLoading]);
+
 
   const addTicket = (ticket: SeriesTicketFormValues) => {
     const newTicket: StoredSeriesTicket = {
       ...ticket,
       id: crypto.randomUUID(),
       agencyId: 'local-user', // Placeholder
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      purchaseDate: ticket.purchaseDate.toISOString(),
       initialSeats: ticket.seats,
     };
     setTickets(prevTickets => [...prevTickets, newTicket]);
@@ -49,7 +78,7 @@ export const SeriesProvider = ({ children }: { children: ReactNode }) => {
     setTickets(prevTickets => 
       prevTickets.map(t => 
         t.id === ticketId 
-          ? { ...t, seats: updatedSeats, status: newStatus, updatedAt: new Date() } 
+          ? { ...t, seats: updatedSeats, status: newStatus, updatedAt: new Date().toISOString() } 
           : t
       )
     );

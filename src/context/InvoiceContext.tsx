@@ -1,14 +1,18 @@
 
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { InvoiceFormValues } from '@/lib/schemas';
 import { useInventory } from '@/context/InventoryContext';
+
+const INVOICES_STORAGE_KEY = 'skybill_invoices';
 
 export type StoredInvoice = InvoiceFormValues & { 
   id: string;
   agencyId: string;
-  createdAt: { seconds: number };
+  createdAt: string; // Stored as ISO string
+  invoiceDate: string; // Stored as ISO string
+  dueDate?: string; // Stored as ISO string
 };
 
 interface InvoiceContextType {
@@ -21,8 +25,31 @@ const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
 export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
   const [invoices, setInvoices] = useState<StoredInvoice[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const { inventory, updateInventoryItemQuantity } = useInventory();
+
+  useEffect(() => {
+    try {
+      const storedInvoices = window.localStorage.getItem(INVOICES_STORAGE_KEY);
+      if (storedInvoices) {
+        setInvoices(JSON.parse(storedInvoices));
+      }
+    } catch (error) {
+      console.error("Failed to load invoices from localStorage", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if(!isLoading) {
+        try {
+            window.localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(invoices));
+        } catch (error) {
+            console.error("Failed to save invoices to localStorage", error);
+        }
+    }
+  }, [invoices, isLoading]);
 
   const addInvoice = async (invoice: InvoiceFormValues) => {
     if (!inventory) {
@@ -46,7 +73,9 @@ export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
       ...invoice,
       id: crypto.randomUUID(),
       agencyId: 'local-user',
-      createdAt: { seconds: Math.floor(Date.now() / 1000) },
+      createdAt: new Date().toISOString(),
+      invoiceDate: invoice.invoiceDate.toISOString(),
+      dueDate: invoice.dueDate?.toISOString(),
     };
 
     setInvoices(prev => [...prev, newInvoice].sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime()));

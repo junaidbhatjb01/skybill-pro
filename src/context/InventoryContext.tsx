@@ -1,12 +1,15 @@
+
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { InventoryItemFormValues } from '@/lib/schemas';
+
+const INVENTORY_STORAGE_KEY = 'skybill_inventory';
 
 export type StoredInventoryItem = InventoryItemFormValues & {
   id: string;
   agencyId: string;
-  createdAt: Date;
+  createdAt: string; // Stored as ISO string
 };
 
 interface InventoryContextType {
@@ -20,14 +23,37 @@ const InventoryContext = createContext<InventoryContextType | undefined>(undefin
 
 export const InventoryProvider = ({ children }: { children: ReactNode }) => {
   const [inventory, setInventory] = useState<StoredInventoryItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    try {
+      const storedInventory = window.localStorage.getItem(INVENTORY_STORAGE_KEY);
+      if (storedInventory) {
+        setInventory(JSON.parse(storedInventory));
+      }
+    } catch (error) {
+      console.error("Failed to load inventory from localStorage", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if(!isLoading) {
+        try {
+            window.localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(inventory));
+        } catch (error) {
+            console.error("Failed to save inventory to localStorage", error);
+        }
+    }
+  }, [inventory, isLoading]);
 
   const addInventoryItem = (item: InventoryItemFormValues) => {
     const newItem: StoredInventoryItem = {
       ...item,
       id: crypto.randomUUID(),
       agencyId: 'local-user',
-      createdAt: new Date(),
+      createdAt: new Date().toISOString(),
     };
     setInventory(prev => [...prev, newItem]);
   };
