@@ -3,12 +3,12 @@
  *
  * Core Philosophy:
  * This ruleset enforces a strict user-ownership model for agencies and their associated data (staff accounts, invoices, air tickets, inventory, and reports).
- * It provides public read access to customer data.
+ * It allows authenticated users to create and read customer data.
  *
  * Data Structure:
  * - /agencies/{agencyId}: Travel agency profiles. The {agencyId} MUST match the authenticated user's UID.
  * - /agencies/{agencyId}/staff_accounts/{staffAccountId}: Staff accounts belonging to an agency.
- * - /customers/{customerId}: Customer details. This collection is publicly readable.
+ * - /customers/{customerId}: Customer details.
  * - /agencies/{agencyId}/invoices/{invoiceId}: Invoices belonging to an agency.
  * - /agencies/{agencyId}/series/{seriesId}: Air tickets belonging to an agency.
  * - /agencies/{agencyId}/inventory/{inventoryId}: Goods belonging to an agency for inventory.
@@ -16,7 +16,7 @@
  *
  * Key Security Decisions:
  * - Agencies are self-owned, and only the agency owner can manage their staff accounts, invoices, series tickets, inventory, and reports.
- * - Customer data is publicly readable by all authenticated users.
+ * - Customer data is readable by all authenticated users, and any authenticated user can create a new customer.
  * - The `agencyId` is denormalized into related documents to avoid `get()` calls in security rules.
  * - No listing of all agencies is allowed.
  */
@@ -73,17 +73,16 @@ service cloud.firestore {
     }
 
     /**
-     * @description: Allows any authenticated user to read customer data, but no one can create, update, or delete.
+     * @description: Allows any authenticated user to read or create customer data.
      * @path: /customers/{customerId}
-     * @allow: Any authenticated user can read customer data. (get, list)
-     * @deny: No one can create customer data. (create)
-     * @principle: Provides public read access; restricts writes.
+     * @allow: Any authenticated user can read and create customer data. (get, list, create)
+     * @deny: No one can update or delete customer data. (update, delete)
+     * @principle: Provides public read/create access; restricts modification and deletion.
      */
     match /customers/{customerId} {
       allow get: if request.auth != null;
       allow list: if request.auth != null;
-
-      allow create: if false;
+      allow create: if request.auth != null && request.resource.data.agencyId == request.auth.uid;
       allow update: if false;
       allow delete: if false;
     }
@@ -113,10 +112,10 @@ service cloud.firestore {
     }
 
     /**
-     * @description: Enforces air ticket management only by the owning agency.
+     * @description: Enforces series ticket management only by the owning agency.
      * @path: /agencies/{agencyId}/series/{seriesId}
-     * @allow: Agency 'agency123' can create air ticket 'ticket1' under /agencies/agency123/series/ticket1. (create)
-     * @deny: Agency 'otherAgency' cannot create air ticket 'ticket1' under /agencies/agency123/series/ticket1. (create)
+     * @allow: Agency 'agency123' can create ticket 'ticket1' under /agencies/agency123/series/ticket1. (create)
+     * @deny: Agency 'otherAgency' cannot create ticket 'ticket1' under /agencies/agency123/series/ticket1. (create)
      * @principle: Enforces ownership for writes; validates relational integrity.
      */
     match /agencies/{agencyId}/series/{seriesId} {
@@ -139,8 +138,8 @@ service cloud.firestore {
     /**
      * @description: Enforces inventory management only by the owning agency.
      * @path: /agencies/{agencyId}/inventory/{inventoryId}
-     * @allow: Agency 'agency123' can create good 'good1' under /agencies/agency123/inventory/good1. (create)
-     * @deny: Agency 'otherAgency' cannot create good 'good1' under /agencies/agency123/inventory/good1. (create)
+     * @allow: Agency 'agency123' can create item 'item1' under /agencies/agency123/inventory/item1. (create)
+     * @deny: Agency 'otherAgency' cannot create item 'item1' under /agencies/agency123/inventory/item1. (create)
      * @principle: Enforces ownership for writes; validates relational integrity.
      */
     match /agencies/{agencyId}/inventory/{inventoryId} {
