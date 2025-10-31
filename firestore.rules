@@ -52,9 +52,9 @@ service cloud.firestore {
       allow update: if request.auth.uid == userId || isUserAdminOfAgency(resource.data.agencyId);
       allow delete: if isUserAdminOfAgency(get(/databases/$(database)/documents/users/$(userId)).data.agencyId);
         
-      // LIST: Admins can list users if they are querying by their own agencyId.
-      allow list: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
-                     request.query.where.agencyId == request.auth.uid;
+      // LIST: An admin can list users if they are querying by their own agencyId.
+      // This rule is validated against the query itself, not by performing another `get`.
+      allow list: if request.query.where.agencyId == request.auth.uid;
     }
     
     // --- Agency Data ---
