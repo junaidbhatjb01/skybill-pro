@@ -44,14 +44,6 @@ service cloud.firestore {
       // - An admin can read profiles of users within their own agency.
       allow get: if request.auth.uid == userId || isUserAdminOfAgency(get(/databases/$(database)/documents/users/$(userId)).data.agencyId);
 
-      // LIST:
-      // - Admins can list all users belonging to their agency.
-      // This rule supports the client query: query(usersRef, where('agencyId', '==', adminUser.uid))
-      allow list: if request.auth != null &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
-                     request.query.resource.data.agencyId == request.auth.uid;
-
-
       // WRITE (CREATE/UPDATE/DELETE):
       // - An admin can create, update, or delete user profiles within their own agency.
       // - A user can update their own profile (but not change their role or agencyId).
@@ -59,6 +51,16 @@ service cloud.firestore {
       allow update: if request.auth.uid == userId || isUserAdminOfAgency(request.resource.data.agencyId);
       allow delete: if isUserAdminOfAgency(get(/databases/$(database)/documents/users/$(userId)).data.agencyId);
     }
+    
+    // LIST USERS:
+    // - Admins can list all users belonging to their agency.
+    // This rule supports the client query: query(usersRef, where('agencyId', '==', adminUser.uid))
+    match /users/{userId} {
+        allow list: if request.auth != null &&
+                   get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+                   request.query.resource.data.agencyId == request.auth.uid;
+    }
+
 
     // --- Agency Data ---
     // All agency-specific data is nested under /agencies/{agencyId}
