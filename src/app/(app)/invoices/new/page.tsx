@@ -103,8 +103,12 @@ export default function CreateInvoicePage() {
 
 
   const subtotal = watchedItems.reduce((acc, item) => acc + (item.amount || 0), 0);
-  const [igst, cgst, sgst] = watchedTaxes;
-  const totalAmount = subtotal + (igst || 0) + (cgst || 0) + (sgst || 0);
+  const [igst, cgst, sgst] = watchedTaxes.map(val => parseFloat(val as any) || 0);
+  const igstAmount = subtotal * (igst / 100);
+  const cgstAmount = subtotal * (cgst / 100);
+  const sgstAmount = subtotal * (sgst / 100);
+  
+  const totalAmount = subtotal + igstAmount + cgstAmount + sgstAmount;
 
 
   return (
@@ -386,9 +390,9 @@ export default function CreateInvoicePage() {
                                 name="igst"
                                 render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>IGST (₹)</FormLabel>
+                                    <FormLabel>IGST (%)</FormLabel>
                                     <FormControl>
-                                    <Input type="number" placeholder="0.00" {...field} />
+                                    <Input type="number" placeholder="0" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -399,9 +403,9 @@ export default function CreateInvoicePage() {
                                 name="cgst"
                                 render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>CGST (₹)</FormLabel>
+                                    <FormLabel>CGST (%)</FormLabel>
                                     <FormControl>
-                                    <Input type="number" placeholder="0.00" {...field} />
+                                    <Input type="number" placeholder="0" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -412,9 +416,9 @@ export default function CreateInvoicePage() {
                                 name="sgst"
                                 render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>SGST (₹)</FormLabel>
+                                    <FormLabel>SGST (%)</FormLabel>
                                     <FormControl>
-                                    <Input type="number" placeholder="0.00" {...field} />
+                                    <Input type="number" placeholder="0" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>

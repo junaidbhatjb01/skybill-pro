@@ -1,3 +1,4 @@
+
 'use client';
 
 import { PageHeader } from '@/components/page-header';
@@ -26,8 +27,12 @@ import { cn } from '@/lib/utils';
 export default function InvoicesPage() {
   const { invoices, isLoading } = useInvoices();
 
-  const calculateTotal = (items: {amount: number}[]) => {
-    return items.reduce((acc, item) => acc + item.amount, 0);
+  const calculateTotal = (invoice: { items: {amount: number}[], igst?: number, cgst?: number, sgst?: number }) => {
+    const subtotal = invoice.items.reduce((acc, item) => acc + item.amount, 0);
+    const igstAmount = subtotal * (invoice.igst || 0) / 100;
+    const cgstAmount = subtotal * (invoice.cgst || 0) / 100;
+    const sgstAmount = subtotal * (invoice.sgst || 0) / 100;
+    return subtotal + igstAmount + cgstAmount + sgstAmount;
   }
 
   return (
@@ -72,9 +77,9 @@ export default function InvoicesPage() {
                       </Link>
                     </TableCell>
                     <TableCell>{invoice.customer}</TableCell>
-                    <TableCell>{new Date(invoice.invoiceDate.seconds * 1000).toLocaleDateString()}</TableCell>
+                    <TableCell>{new Date(invoice.invoiceDate).toLocaleDateString()}</TableCell>
                     <TableCell className={cn("text-right", invoice.status !== 'paid' && 'text-red-600')}>
-                      ₹{calculateTotal(invoice.items).toLocaleString('en-IN')}
+                      ₹{calculateTotal(invoice).toLocaleString('en-IN')}
                     </TableCell>
                     <TableCell>
                        <Badge variant={invoice.status === 'paid' ? 'default' : invoice.status === 'overdue' ? 'destructive' : 'secondary'}>

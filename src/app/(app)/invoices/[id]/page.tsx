@@ -82,11 +82,11 @@ export default function InvoiceDetailPage() {
   }
 
   const subtotal = invoice.items.reduce((acc, item) => acc + item.amount, 0);
-  const igst = invoice.igst || 0;
-  const cgst = invoice.cgst || 0;
-  const sgst = invoice.sgst || 0;
-  const taxAmount = igst + cgst + sgst;
-  const totalAmount = subtotal + taxAmount;
+  const igstAmount = subtotal * (invoice.igst || 0) / 100;
+  const cgstAmount = subtotal * (invoice.cgst || 0) / 100;
+  const sgstAmount = subtotal * (invoice.sgst || 0) / 100;
+
+  const totalAmount = subtotal + igstAmount + cgstAmount + sgstAmount;
 
   return (
     <div className="print-container">
@@ -134,7 +134,7 @@ export default function InvoiceDetailPage() {
               <p className="text-sm text-muted-foreground">{settings.companyAddress}</p>
             </div>
           </div>
-           <div className="grid grid-cols-3 gap-4 mb-8 text-left">
+           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 text-left">
             <div>
                 <p className="text-sm text-muted-foreground">Invoice Date</p>
                 <p className="font-medium">{new Date(invoice.invoiceDate).toLocaleDateString()}</p>
@@ -181,17 +181,17 @@ export default function InvoiceDetailPage() {
                         <span className="text-muted-foreground">Subtotal</span>
                         <span>₹{subtotal.toLocaleString('en-IN')}</span>
                     </div>
-                     {igst > 0 && <div className="flex justify-between">
-                        <span className="text-muted-foreground">IGST</span>
-                        <span>₹{igst.toLocaleString('en-IN')}</span>
+                     {invoice.igst && invoice.igst > 0 && <div className="flex justify-between">
+                        <span className="text-muted-foreground">IGST ({invoice.igst}%)</span>
+                        <span>₹{igstAmount.toLocaleString('en-IN')}</span>
                     </div>}
-                    {cgst > 0 && <div className="flex justify-between">
-                        <span className="text-muted-foreground">CGST</span>
-                        <span>₹{cgst.toLocaleString('en-IN')}</span>
+                    {invoice.cgst && invoice.cgst > 0 && <div className="flex justify-between">
+                        <span className="text-muted-foreground">CGST ({invoice.cgst}%)</span>
+                        <span>₹{cgstAmount.toLocaleString('en-IN')}</span>
                     </div>}
-                    {sgst > 0 && <div className="flex justify-between">
-                        <span className="text-muted-foreground">SGST</span>
-                        <span>₹{sgst.toLocaleString('en-IN')}</span>
+                    {invoice.sgst && invoice.sgst > 0 && <div className="flex justify-between">
+                        <span className="text-muted-foreground">SGST ({invoice.sgst}%)</span>
+                        <span>₹{sgstAmount.toLocaleString('en-IN')}</span>
                     </div>}
                      <Separator />
                     <div className="flex justify-between font-bold text-2xl text-primary">
@@ -202,7 +202,7 @@ export default function InvoiceDetailPage() {
             </div>
         </CardContent>
         <CardFooter className="p-0 mt-8">
-          <div className="w-full pt-4 border-t text-center text-xs text-muted-foreground">
+           <div className="w-full pt-4 border-t text-center text-xs text-muted-foreground">
             <p className="font-semibold mb-1">Thank you for your business!</p>
             <p>{settings.companyName} | {settings.companyEmail} | {settings.companyPhone}</p>
           </div>
