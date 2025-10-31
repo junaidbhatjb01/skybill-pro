@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -80,11 +81,15 @@ export default function SettingsPage() {
     setIsStaffLoading(true);
     try {
       const usersRef = collection(firestore, 'users');
+      // Corrected query to fetch staff for the current admin's agency
       const q = query(usersRef, where('agencyId', '==', adminUser.uid));
       const querySnapshot = await getDocs(q);
       const staffList: UserData[] = [];
       querySnapshot.forEach((doc) => {
-        staffList.push({ id: doc.id, ...doc.data() } as UserData);
+        // We only want to list staff, not the admin themselves.
+        if (doc.id !== adminUser.uid) {
+          staffList.push({ id: doc.id, ...doc.data() } as UserData);
+        }
       });
       setStaff(staffList);
     } catch (error) {
@@ -105,8 +110,11 @@ export default function SettingsPage() {
   }, [settings, settingsForm]);
   
   React.useEffect(() => {
-    fetchStaff();
-  }, [fetchStaff]);
+    // Fetch staff when the admin user is available
+    if (adminUser) {
+      fetchStaff();
+    }
+  }, [adminUser, fetchStaff]);
 
 
   const onSettingsSubmit = (values: AgencySettingsFormValues) => {
@@ -117,21 +125,17 @@ export default function SettingsPage() {
     });
   };
 
- const onStaffSubmit = async (values: StaffFormValues) => {
+  const onStaffSubmit = async (values: StaffFormValues) => {
     if (!adminUser || !firestore) {
-      toast({ variant: 'destructive', title: 'Error', description: 'User not authenticated' });
+      toast({ variant: 'destructive', title: 'Error', description: 'Admin user not authenticated.' });
       return;
     }
-    
-    // In a real production app, this entire block should be a single, atomic
-    // backend function (e.g., a Cloud Function) for security and reliability.
-    // 1. It would securely look up if a user with that email already exists.
-    // 2. If not, it would create the Auth user and the Firestore user doc in a transaction.
-    // 3. If they exist, it would just add the agency/role to their profile.
-    // This client-side implementation is a stand-in for demonstration.
+
     try {
+      // This is still a simplified flow. A real app would use a Cloud Function
+      // to handle user creation securely and check for existing users.
+      
       // Step 1: Create the user in Firebase Authentication.
-      // This will fail if the email is already in use, which is the error you saw.
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const newStaffUser = userCredential.user;
 
@@ -143,13 +147,13 @@ export default function SettingsPage() {
         agencyId: adminUser.uid, // Associate with the admin's agency
       };
       await setDoc(doc(firestore, "users", newStaffUser.uid), newUserDoc);
-        
-      // Update UI state
-      setStaff(prev => [...prev, { id: newStaffUser.uid, ...newUserDoc } as UserData]);
-        
+      
+      // Manually trigger a refetch of staff to update the UI
+      fetchStaff();
+      
       toast({
           title: "Staff Added",
-          description: `${values.name} has been added to your agency.`,
+          description: `${values.name} has been added as ${values.role}.`,
       });
 
       setIsAddStaffDialogOpen(false);
@@ -158,11 +162,13 @@ export default function SettingsPage() {
     } catch (error: any) {
         console.error("Failed to add staff:", error);
         
-        // Provide a more user-friendly error message
         let description = "An unexpected error occurred.";
         if (error.code === 'auth/email-already-in-use') {
-            description = "This email is already registered. You cannot add an existing user as new staff.";
-        } else {
+            description = "This email address is already registered. Please use a different email.";
+        } else if (error.code === 'permission-denied') {
+             description = "Permission denied. Make sure your security rules are correctly set up.";
+        }
+        else {
             description = error.message;
         }
 
@@ -306,7 +312,7 @@ export default function SettingsPage() {
                       )}
                     />
                   </div>
-                  <FormField_
+                  <FormField
                     control={settingsForm.control}
                     name="companyAddress"
                     render={({ field }) => (
@@ -517,12 +523,12 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
       </Tabs>
-       <Dialog open={isAddStaffDialogOpen} onOpenChange={setIsAddStaffDialogOpen}>
+      <Dialog open={isAddStaffDialogOpen} onOpenChange={setIsAddStaffDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add New Staff Member</DialogTitle>
             <DialogDescription>
-              Enter the details for the new staff account. They will receive an invitation to set their password.
+              This will create a new user account and associate it with your agency.
             </DialogDescription>
           </DialogHeader>
           <Form {...staffForm}>
@@ -558,7 +564,7 @@ export default function SettingsPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Temporary Password</FormLabel>
+                      <FormLabel>Password</FormLabel>
                       <FormControl>
                         <Input type="password" {...field} />
                       </FormControl>
