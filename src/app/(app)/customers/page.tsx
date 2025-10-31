@@ -1,3 +1,5 @@
+'use client';
+
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,10 +11,19 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, MoreVertical } from 'lucide-react';
 import Link from 'next/link';
+import { useCustomers } from '@/context/CustomerContext';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export default function CustomersPage() {
+  const { customers } = useCustomers();
+
   return (
     <div>
       <PageHeader title="Customers" description="Manage your customer database.">
@@ -39,11 +50,35 @@ export default function CustomersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  No customers added yet.
-                </TableCell>
-              </TableRow>
+              {customers.length > 0 ? (
+                customers.map((customer, index) => (
+                  <TableRow key={index}>
+                    <TableCell>{customer.name}</TableCell>
+                    <TableCell>{customer.contact}</TableCell>
+                    <TableCell>{customer.email}</TableCell>
+                    <TableCell>{customer.passportNumber}</TableCell>
+                    <TableCell className="text-right">
+                       <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem>Edit</DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">
+                    No customers added yet.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

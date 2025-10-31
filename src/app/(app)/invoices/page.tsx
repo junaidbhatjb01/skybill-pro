@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle, Download, Printer, Mail, MoreVertical } from 'lucide-react';
+import { PlusCircle, Download, Printer, Mail, MoreVertical, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useInvoices } from '@/context/InvoiceContext';
 import { Badge } from '@/components/ui/badge';
@@ -55,7 +55,11 @@ export default function InvoicesPage() {
               {invoices.length > 0 ? (
                 invoices.map((invoice, index) => (
                   <TableRow key={index}>
-                    <TableCell>INV-{String(index + 1).padStart(3, '0')}</TableCell>
+                    <TableCell>
+                      <Link href={`/invoices/${index}`} className="font-medium text-primary hover:underline">
+                        INV-{String(index + 1).padStart(3, '0')}
+                      </Link>
+                    </TableCell>
                     <TableCell>{invoice.customer}</TableCell>
                     <TableCell>{new Date(invoice.invoiceDate).toLocaleDateString()}</TableCell>
                     <TableCell className="text-right">
@@ -74,6 +78,12 @@ export default function InvoicesPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                           <DropdownMenuItem asChild>
+                            <Link href={`/invoices/${index}`}>
+                              <Eye className="mr-2 h-4 w-4" />
+                              View
+                            </Link>
+                          </DropdownMenuItem>
                           <DropdownMenuItem>
                             <Download className="mr-2 h-4 w-4" />
                             Download

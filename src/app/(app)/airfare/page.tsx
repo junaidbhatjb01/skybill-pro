@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle, MoreVertical } from 'lucide-react';
+import { PlusCircle, MoreVertical, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useAirfare } from '@/context/AirfareContext';
 import { Badge } from '@/components/ui/badge';
@@ -57,7 +57,11 @@ export default function AirfarePage() {
                 tickets.map((ticket, index) => (
                   <TableRow key={index}>
                     <TableCell>{ticket.airline}</TableCell>
-                    <TableCell>{ticket.ticketNumber}</TableCell>
+                    <TableCell>
+                       <Link href={`/airfare/${index}`} className="font-medium text-primary hover:underline">
+                        {ticket.ticketNumber}
+                      </Link>
+                    </TableCell>
                     <TableCell>{new Date(ticket.purchaseDate).toLocaleDateString()}</TableCell>
                     <TableCell>₹{ticket.costPrice.toLocaleString('en-IN')}</TableCell>
                     <TableCell>₹{ticket.sellingPrice.toLocaleString('en-IN')}</TableCell>
@@ -74,6 +78,12 @@ export default function AirfarePage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                           <DropdownMenuItem asChild>
+                            <Link href={`/airfare/${index}`}>
+                              <Eye className="mr-2 h-4 w-4" />
+                              View
+                            </Link>
+                          </DropdownMenuItem>
                           <DropdownMenuItem>Edit</DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
                         </DropdownMenuContent>

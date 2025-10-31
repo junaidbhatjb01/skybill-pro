@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 
 import { customerSchema, type CustomerFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
+import { useCustomers } from '@/context/CustomerContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,6 +18,8 @@ import { Input } from '@/components/ui/input';
 export default function AddCustomerPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { addCustomer } = useCustomers();
+  
   const form = useForm<CustomerFormValues>({
     resolver: zodResolver(customerSchema),
     defaultValues: {
@@ -28,9 +31,7 @@ export default function AddCustomerPage() {
   });
 
   const onSubmit = async (values: CustomerFormValues) => {
-    console.log(values);
-    // TODO: Implement actual submission to backend
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    addCustomer(values);
     toast({
       title: 'Customer Added',
       description: `Successfully added ${values.name}.`,
