@@ -48,14 +48,23 @@ export default function SignupPage() {
 
       await updateProfile(user, { displayName: values.agencyName });
 
+      // Create the agency document
       const agencyData = {
         id: user.uid,
         name: values.agencyName,
         email: values.email,
       };
-
-      // Use the user's UID as the document ID for their agency profile
       await setDoc(doc(firestore, 'agencies', user.uid), agencyData);
+
+      // Create the admin user document in the 'users' collection
+      const userData = {
+        id: user.uid,
+        name: values.agencyName,
+        email: values.email,
+        role: 'admin', // Assign the admin role
+        agencyId: user.uid, // The admin's agencyId is their own UID
+      };
+      await setDoc(doc(firestore, 'users', user.uid), userData);
 
       toast({
         title: 'Account Created',
