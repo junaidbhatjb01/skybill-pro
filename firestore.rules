@@ -50,17 +50,11 @@ service cloud.firestore {
       allow create: if isUserAdminOfAgency(request.resource.data.agencyId);
       allow update: if request.auth.uid == userId || isUserAdminOfAgency(request.resource.data.agencyId);
       allow delete: if isUserAdminOfAgency(get(/databases/$(database)/documents/users/$(userId)).data.agencyId);
+        
+      // LIST: Admins can list users if they are querying by their own agencyId.
+      allow list: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+                     request.query.resource.data.agencyId == request.auth.uid;
     }
-    
-    // LIST USERS:
-    // - Admins can list all users belonging to their agency.
-    // This rule supports the client query: query(usersRef, where('agencyId', '==', adminUser.uid))
-    match /users/{userId} {
-        allow list: if request.auth != null &&
-                   get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
-                   request.query.resource.data.agencyId == request.auth.uid;
-    }
-
 
     // --- Agency Data ---
     // All agency-specific data is nested under /agencies/{agencyId}
