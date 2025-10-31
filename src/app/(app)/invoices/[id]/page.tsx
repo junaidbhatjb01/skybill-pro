@@ -39,7 +39,7 @@ export default function InvoiceDetailPage() {
 
   const getInvoiceNumber = (invoiceId: string) => {
     if (!invoices) return '';
-    const sortedInvoices = [...invoices].sort((a, b) => a.createdAt.seconds - b.createdAt.seconds);
+    const sortedInvoices = [...invoices].sort((a, b) => new Date(a.invoiceDate).getTime() - new Date(b.invoiceDate).getTime());
     const index = sortedInvoices.findIndex(i => i.id === invoiceId);
     return `INV-${String(index + 1).padStart(4, '0')}`;
   }
@@ -59,10 +59,14 @@ export default function InvoiceDetailPage() {
         const canvasWidth = canvas.width;
         const canvasHeight = canvas.height;
         const ratio = canvasWidth / canvasHeight;
-        const width = pdfWidth;
-        const height = width / ratio;
+        let width = pdfWidth;
+        let height = width / ratio;
+        if (height > pdfHeight) {
+          height = pdfHeight;
+          width = height * ratio;
+        }
 
-        pdf.addImage(imgData, 'PNG', 0, 0, width, height > pdfHeight ? pdfHeight : height);
+        pdf.addImage(imgData, 'PNG', 0, 0, width, height);
         pdf.save(`invoice-${getInvoiceNumber(invoice.id)}.pdf`);
       });
     }
@@ -126,14 +130,14 @@ export default function InvoiceDetailPage() {
               <p className="text-sm text-muted-foreground">{settings.companyAddress}</p>
             </div>
           </div>
-           <div className="grid grid-cols-3 gap-4 mb-8 text-center sm:text-left">
+           <div className="grid grid-cols-3 gap-4 mb-8">
             <div>
                 <p className="text-sm text-muted-foreground">Invoice Date</p>
-                <p className="font-medium">{new Date(invoice.invoiceDate.seconds * 1000).toLocaleDateString()}</p>
+                <p className="font-medium">{new Date(invoice.invoiceDate).toLocaleDateString()}</p>
             </div>
             <div>
                 <p className="text-sm text-muted-foreground">Due Date</p>
-                <p className="font-medium">{new Date(invoice.dueDate.seconds * 1000).toLocaleDateString()}</p>
+                <p className="font-medium">{new Date(invoice.dueDate).toLocaleDateString()}</p>
             </div>
             <div className="sm:text-right">
                 <p className="text-sm text-muted-foreground">Status</p>
