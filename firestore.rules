@@ -49,7 +49,7 @@ service cloud.firestore {
       // - An admin can create, update, or delete user profiles within their own agency.
       // - A user can update their own profile (but not change their role or agencyId).
       allow create: if isUserAdminOfAgency(request.resource.data.agencyId);
-      allow update: if request.auth.uid == userId || isUserAdminOfAgency(request.resource.data.agencyId);
+      allow update: if request.auth.uid == userId || isUserAdminOfAgency(resource.data.agencyId);
       allow delete: if isUserAdminOfAgency(get(/databases/$(database)/documents/users/$(userId)).data.agencyId);
         
       // LIST: Admins can list users if they are querying by their own agencyId.
