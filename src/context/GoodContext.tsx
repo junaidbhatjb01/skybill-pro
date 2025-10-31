@@ -16,7 +16,7 @@ export type StoredGood = GoodFormValues & {
 interface GoodContextType {
   goods: StoredGood[] | null;
   isLoading: boolean;
-  addGood: (good: GoodFormValues) => Promise<void>;
+  addGood: (good: GoodFormValues) => void;
   updateGoodQuantity: (goodId: string, newQuantity: number) => Promise<void>;
 }
 
@@ -33,8 +33,10 @@ export const GoodProvider = ({ children }: { children: ReactNode }) => {
 
   const { data: goods, isLoading } = useCollection<StoredGood>(goodsQuery);
 
-  const addGood = async (good: GoodFormValues) => {
+  const addGood = (good: GoodFormValues) => {
     if (!firestore || !user) {
+      // This should throw an error that can be caught by the global error handler
+      // if it happens, as it indicates a fundamental issue.
       throw new Error('User or Firestore is not available.');
     }
     const collectionRef = collection(firestore, 'agencies', user.uid, 'goods');

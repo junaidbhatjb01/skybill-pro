@@ -32,22 +32,15 @@ export default function AddGoodPage() {
     },
   });
 
-  const onSubmit = async (values: GoodFormValues) => {
-    try {
-      await addGood(values);
-      toast({
-        title: 'Good Added',
-        description: `Successfully added ${values.name} to inventory.`,
-      });
-      router.push('/goods');
-    } catch (error) {
-      console.error("Failed to add good", error);
-      toast({
-        variant: "destructive",
-        title: 'Failed to add good',
-        description: 'An error occurred while saving the item. Please try again.',
-      });
-    }
+  const onSubmit = (values: GoodFormValues) => {
+    // Calling addGood directly without try/catch
+    // The context will now handle Firestore errors and emit them globally.
+    addGood(values);
+    toast({
+      title: 'Good Added',
+      description: `Successfully added ${values.name} to inventory.`,
+    });
+    router.push('/goods');
   };
 
   return (
