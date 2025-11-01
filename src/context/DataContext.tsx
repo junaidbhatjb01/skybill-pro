@@ -9,25 +9,26 @@ import {
   type InvoiceFormValues,
   type BookingFormValues,
   type ExpenseFormValues,
-  type PassengerDetailsFormValues
+  type PassengerDetailsFormValues,
+  type AgencySettingsFormValues,
+  type StaffFormValues
 } from '@/lib/schemas';
-import { useUsers } from './UserContext';
 import { useDebouncedCallback } from 'use-debounce';
 
-// Storage Keys
-const DATA_STORAGE_KEY = 'skybill_app_data';
-
 // --- TYPE DEFINITIONS ---
-
 export type StoredCustomer = CustomerFormValues & { id: string; agencyId: string; creatorId: string; createdAt: string; };
 export type StoredSeriesTicket = SeriesTicketFormValues & { id: string; createdAt: string; updatedAt: string; agencyId: string; creatorId: string; initialSeats?: number; purchaseDate: string; };
 export type StoredInventoryItem = InventoryItemFormValues & { id: string; agencyId: string; createdAt: string; };
 export type StoredInvoice = InvoiceFormValues & { id: string; agencyId: string; creatorId: string; createdAt: string; invoiceDate: string; dueDate?: string; };
 export type StoredBooking = BookingFormValues & { id: string; bookingDate: string; };
 export type StoredExpense = ExpenseFormValues & { id: string; creatorId: string; agencyId: string; createdAt: string; expenseDate: string; };
+export type StoredUser = { id: string; name: string; email: string; password?: string; role: 'admin' | 'staff'; salary?: number; agencyId: string; createdAt: string; };
 export type PopulatedBooking = { id: string; bookingDate: Date; ticket: StoredSeriesTicket; passengers: PassengerDetailsFormValues[]; searchData: StoredBooking['searchData']; };
 
-// Main Data structure
+export type ThemeName = 'forest' | 'ocean' | 'sunset' | 'midnight';
+export type TemplateName = 'modern' | 'classic' | 'creative';
+
+// Main Data structure for local storage
 interface AppData {
   customers: StoredCustomer[];
   tickets: StoredSeriesTicket[];
@@ -35,10 +36,35 @@ interface AppData {
   invoices: StoredInvoice[];
   bookings: StoredBooking[];
   expenses: StoredExpense[];
+  users: StoredUser[];
+  settings: AgencySettingsFormValues;
 }
 
-// --- CONTEXT TYPE ---
+const defaultSettings: AgencySettingsFormValues = {
+  companyName: 'SkyBill Pro',
+  companyEmail: '',
+  companyPhone: '',
+  companyAddress: '',
+  logo: '',
+  bankName: '',
+  accountNumber: '',
+  ifscCode: '',
+  qrCodeImage: '',
+  theme: 'forest',
+  template: 'modern',
+};
 
+const defaultAdminUser: StoredUser = {
+    id: 'admin-user',
+    name: 'Agency Admin',
+    email: 'admin@example.com',
+    password: 'password',
+    role: 'admin',
+    agencyId: 'local-user',
+    createdAt: new Date().toISOString(),
+};
+
+// --- CONTEXT TYPE ---
 interface DataContextType {
   // State
   customers: StoredCustomer[];
@@ -47,6 +73,9 @@ interface DataContextType {
   invoices: StoredInvoice[];
   bookings: StoredBooking[];
   expenses: StoredExpense[];
+  users: StoredUser[];
+  currentUser: StoredUser | null;
+  settings: AgencySettingsFormValues;
   isLoading: boolean;
 
   // Actions
@@ -70,16 +99,22 @@ interface DataContextType {
   addExpense: (expense: ExpenseFormValues) => void;
   deleteExpense: (expenseId: string) => void;
 
+  addUser: (user: StaffFormValues) => void;
+  updateUser: (userId: string, updatedData: Partial<StoredUser>) => void;
+  deleteUser: (userId: string) => void;
+  login: (email: string, password: string) => StoredUser | null;
+  logout: () => void;
+
+  setSettings: React.Dispatch<React.SetStateAction<AgencySettingsFormValues>>;
+
   // Backup & Restore
-  backupData: () => { [key: string]: any };
-  restoreData: (data: any) => void;
+  backupAllData: () => AppData;
+  restoreAllData: (data: AppData) => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-
 // --- PROVIDER COMPONENT ---
-
 export const DataProvider = ({ children }: { children: ReactNode }) => {
   const [data, setData] = useState<AppData>({
     customers: [],
@@ -88,39 +123,49 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
     invoices: [],
     bookings: [],
     expenses: [],
+    users: [defaultAdminUser],
+    settings: defaultSettings,
   });
+  const [currentUser, setCurrentUser] = useState<StoredUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const { currentUser } = useUsers();
 
   // Load data from localStorage on initial mount
   useEffect(() => {
     try {
-      const storedData = window.localStorage.getItem(DATA_STORAGE_KEY);
+      const storedData = window.localStorage.getItem('skybill_app_data');
       if (storedData) {
-        const parsedData = JSON.parse(storedData);
-        // Ensure all keys exist to prevent errors
+        const parsed = JSON.parse(storedData);
+        // Ensure all keys exist to prevent errors from old data structures
         const sanitizedData: AppData = {
-          customers: [],
-          tickets: [],
-          inventory: [],
-          invoices: [],
-          bookings: [],
-          expenses: [],
-          ...parsedData
+          customers: [], tickets: [], inventory: [], invoices: [], bookings: [], expenses: [], users: [defaultAdminUser], settings: defaultSettings,
+          ...parsed
         };
+        // Ensure there's at least one admin user if users array is empty
+        if (!sanitizedData.users || sanitizedData.users.length === 0) {
+          sanitizedData.users = [defaultAdminUser];
+        }
         setData(sanitizedData);
       }
     } catch (error) {
       console.error("Failed to load data from localStorage", error);
-    } finally {
-      setIsLoading(false);
+    } 
+
+    try {
+        const storedCurrentUser = window.sessionStorage.getItem('skybill_current_user');
+        if (storedCurrentUser) {
+            setCurrentUser(JSON.parse(storedCurrentUser));
+        }
+    } catch (error) {
+        console.error("Failed to load current user from sessionStorage", error);
     }
+
+    setIsLoading(false);
   }, []);
   
   // Debounce saving to localStorage to improve performance
   const debouncedSave = useDebouncedCallback((dataToSave: AppData) => {
     try {
-      window.localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(dataToSave));
+      window.localStorage.setItem('skybill_app_data', JSON.stringify(dataToSave));
     } catch (error) {
       console.error("Failed to save data to localStorage", error);
     }
@@ -131,24 +176,40 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
       debouncedSave(data);
     }
   }, [data, isLoading, debouncedSave]);
-
+  
+  useEffect(() => {
+    if (!isLoading) {
+      try {
+          if (currentUser) {
+              window.sessionStorage.setItem('skybill_current_user', JSON.stringify(currentUser));
+          } else {
+              window.sessionStorage.removeItem('skybill_current_user');
+          }
+      } catch(error) {
+          console.error("Failed to save current user to sessionStorage", error);
+      }
+    }
+  }, [currentUser, isLoading]);
 
   // --- ACTIONS ---
+  const setSettings = useCallback((newSettings: AgencySettingsFormValues | ((prev: AgencySettingsFormValues) => AgencySettingsFormValues)) => {
+    setData(prev => ({ ...prev, settings: typeof newSettings === 'function' ? newSettings(prev.settings) : newSettings }));
+  }, []);
 
   // Customers
   const addCustomer = useCallback((customer: CustomerFormValues) => {
-    const newCustomer: StoredCustomer = { ...customer, id: crypto.randomUUID(), agencyId: 'local-user', creatorId: 'local-user', createdAt: new Date().toISOString() };
+    const newCustomer: StoredCustomer = { ...customer, id: crypto.randomUUID(), agencyId: currentUser?.agencyId || 'local-user', creatorId: currentUser?.id || 'local-user', createdAt: new Date().toISOString() };
     setData(prev => ({ ...prev, customers: [...prev.customers, newCustomer] }));
-  }, []);
+  }, [currentUser]);
   const deleteCustomer = useCallback((customerId: string) => {
     setData(prev => ({ ...prev, customers: prev.customers.filter(c => c.id !== customerId) }));
   }, []);
 
-  // Series Tickets
+  // Tickets
   const addTicket = useCallback((ticket: SeriesTicketFormValues) => {
-    const newTicket: StoredSeriesTicket = { ...ticket, id: crypto.randomUUID(), agencyId: 'local-user', creatorId: 'local-user', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), purchaseDate: ticket.purchaseDate.toISOString(), initialSeats: ticket.seats };
+    const newTicket: StoredSeriesTicket = { ...ticket, id: crypto.randomUUID(), agencyId: currentUser?.agencyId || 'local-user', creatorId: currentUser?.id || 'local-user', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), purchaseDate: ticket.purchaseDate.toISOString(), initialSeats: ticket.seats };
     setData(prev => ({ ...prev, tickets: [...prev.tickets, newTicket] }));
-  }, []);
+  }, [currentUser]);
   const deleteTicket = useCallback((ticketId: string) => {
     setData(prev => ({ ...prev, tickets: prev.tickets.filter(t => t.id !== ticketId) }));
   }, []);
@@ -179,9 +240,9 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
 
   // Inventory
   const addInventoryItem = useCallback((item: InventoryItemFormValues) => {
-    const newItem: StoredInventoryItem = { ...item, id: crypto.randomUUID(), agencyId: 'local-user', createdAt: new Date().toISOString() };
+    const newItem: StoredInventoryItem = { ...item, id: crypto.randomUUID(), agencyId: currentUser?.agencyId || 'local-user', createdAt: new Date().toISOString() };
     setData(prev => ({ ...prev, inventory: [...prev.inventory, newItem] }));
-  }, []);
+  }, [currentUser]);
   const deleteInventoryItem = useCallback((itemId: string) => {
     setData(prev => ({ ...prev, inventory: prev.inventory.filter(i => i.id !== itemId) }));
   }, []);
@@ -214,11 +275,10 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
                 }
             }
         }
-        const newInvoice: StoredInvoice = { ...invoice, id: crypto.randomUUID(), agencyId: 'local-user', creatorId: 'local-user', createdAt: new Date().toISOString(), invoiceDate: invoice.invoiceDate.toISOString(), dueDate: invoice.dueDate?.toISOString() };
+        const newInvoice: StoredInvoice = { ...invoice, id: crypto.randomUUID(), agencyId: currentUser?.agencyId || 'local-user', creatorId: currentUser?.id || 'local-user', createdAt: new Date().toISOString(), invoiceDate: invoice.invoiceDate.toISOString(), dueDate: invoice.dueDate?.toISOString() };
         return { ...prev, invoices: [...prev.invoices, newInvoice].sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime()), inventory: newInventory };
     });
-  }, [data.inventory]);
-
+  }, [data.inventory, currentUser]);
   const deleteInvoice = useCallback((invoiceId: string) => {
     setData(prev => ({ ...prev, invoices: prev.invoices.filter(inv => inv.id !== invoiceId) }));
   }, []);
@@ -230,7 +290,6 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
     setData(prev => ({ ...prev, bookings: [newBooking, ...prev.bookings] }));
     return newBookingId;
   }, []);
-
   const getBookingById = useCallback((id: string): PopulatedBooking | undefined => {
     const booking = data.bookings.find(b => b.id === id);
     if (!booking) return undefined;
@@ -248,47 +307,75 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
   const deleteExpense = useCallback((expenseId: string) => {
     setData(prev => ({ ...prev, expenses: prev.expenses.filter(exp => exp.id !== expenseId) }));
   }, []);
+  
+  // Users
+  const addUser = useCallback((user: StaffFormValues) => {
+    const newUser: StoredUser = {
+      ...user,
+      id: crypto.randomUUID(),
+      agencyId: 'local-user', // Simplified for local-only version
+      createdAt: new Date().toISOString(),
+    };
+    setData(prev => ({...prev, users: [...prev.users, newUser]}));
+  }, []);
+  const updateUser = useCallback((userId: string, updatedData: Partial<StoredUser>) => {
+    setData(prev => ({...prev, users: prev.users.map(user =>
+        user.id === userId ? { ...user, ...updatedData } : user
+      )}));
+  }, []);
+  const deleteUser = useCallback((userId: string) => {
+    if (userId === currentUser?.id) {
+        console.warn("User attempted to delete themselves.");
+        return;
+    }
+    setData(prev => ({...prev, users: prev.users.filter(user => user.id !== userId)}));
+  }, [currentUser?.id]);
+  const login = useCallback((email: string, password: string): StoredUser | null => {
+    const user = data.users.find(u => u.email === email && u.password === password);
+    if (user) {
+      setCurrentUser(user);
+      return user;
+    }
+    return null;
+  }, [data.users]);
+  const logout = useCallback(() => {
+    setCurrentUser(null);
+  }, []);
+
 
   // Backup & Restore
-  const backupData = useCallback(() => {
-    return { [DATA_STORAGE_KEY]: data };
-  }, [data]);
-  const restoreData = useCallback((restoredData: any) => {
-    if (restoredData && restoredData[DATA_STORAGE_KEY]) {
-      const sanitizedData: AppData = {
-          customers: [],
-          tickets: [],
-          inventory: [],
-          invoices: [],
-          bookings: [],
-          expenses: [],
-          ...restoredData[DATA_STORAGE_KEY]
-        };
-      setData(sanitizedData);
+  const backupAllData = useCallback(() => data, [data]);
+  const restoreAllData = useCallback((restoredData: AppData) => {
+    if (restoredData) {
+      setData(restoredData);
     }
   }, []);
+
+  // Theme application
+  useEffect(() => {
+    if (!isLoading) {
+      const root = document.documentElement;
+      root.classList.remove('theme-forest', 'theme-ocean', 'theme-sunset', 'theme-midnight');
+      root.classList.add(`theme-${data.settings.theme}`);
+    }
+  }, [data.settings.theme, isLoading]);
 
 
   const contextValue = useMemo(() => ({
     ...data,
+    currentUser,
     isLoading,
-    addCustomer,
-    deleteCustomer,
-    addTicket,
-    deleteTicket,
-    bookSeats,
-    addInventoryItem,
-    deleteInventoryItem,
-    updateInventoryItemQuantity,
-    addInvoice,
-    deleteInvoice,
-    addBooking,
-    getBookingById,
-    addExpense,
-    deleteExpense,
-    backupData,
-    restoreData,
-  }), [data, isLoading, addCustomer, deleteCustomer, addTicket, deleteTicket, bookSeats, addInventoryItem, deleteInventoryItem, updateInventoryItemQuantity, addInvoice, deleteInvoice, addBooking, getBookingById, addExpense, deleteExpense, backupData, restoreData]);
+    addCustomer, deleteCustomer,
+    addTicket, deleteTicket, bookSeats,
+    addInventoryItem, deleteInventoryItem, updateInventoryItemQuantity,
+    addInvoice, deleteInvoice,
+    addBooking, getBookingById,
+    addExpense, deleteExpense,
+    addUser, updateUser, deleteUser, login, logout,
+    setSettings,
+    backupAllData: backupAllData,
+    restoreAllData: restoreAllData,
+  }), [data, currentUser, isLoading, addCustomer, deleteCustomer, addTicket, deleteTicket, bookSeats, addInventoryItem, deleteInventoryItem, updateInventoryItemQuantity, addInvoice, deleteInvoice, addBooking, getBookingById, addExpense, deleteExpense, addUser, updateUser, deleteUser, login, logout, setSettings, backupAllData, restoreAllData]);
 
   return (
     <DataContext.Provider value={contextValue}>

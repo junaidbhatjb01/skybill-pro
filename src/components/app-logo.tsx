@@ -1,13 +1,14 @@
+
 'use client';
 
 import { Plane } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
-import { useSettings } from '@/context/SettingsContext';
+import { useData } from '@/context/DataContext';
 import { useEffect, useState } from 'react';
 
 export function AppLogo({ className }: { className?: string }) {
-  const { settings } = useSettings();
+  const { settings } = useData();
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {

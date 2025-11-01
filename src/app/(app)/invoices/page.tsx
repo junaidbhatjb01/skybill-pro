@@ -35,12 +35,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
-import { useUsers } from '@/context/UserContext';
 import { useToast } from '@/hooks/use-toast';
 
 export default function InvoicesPage() {
-  const { invoices, isLoading, deleteInvoice } = useData();
-  const { currentUser } = useUsers();
+  const { invoices, isLoading, deleteInvoice, currentUser } = useData();
   const { toast } = useToast();
 
   const getInvoiceNumber = (invoiceId: string, index: number) => {

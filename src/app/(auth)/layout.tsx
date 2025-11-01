@@ -1,7 +1,7 @@
 
 'use client';
-import { UserProvider } from '@/context/UserContext';
 
+import { DataProvider } from '@/context/DataContext';
 
 export default function AuthLayout({
   children,
@@ -9,10 +9,10 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-      <UserProvider>
+      <DataProvider>
           <main className="flex min-h-screen flex-col items-center justify-center p-4">
               {children}
           </main>
-      </UserProvider>
+      </DataProvider>
   );
 }

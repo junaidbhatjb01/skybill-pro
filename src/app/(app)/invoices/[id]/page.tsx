@@ -9,7 +9,6 @@ import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Printer, Download, Mail } from 'lucide-react';
-import { useSettings } from '@/context/SettingsContext';
 import { AppLogo } from '@/components/app-logo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import jsPDF from 'jspdf';
@@ -22,8 +21,7 @@ import Image from 'next/image';
 export default function InvoiceDetailPage() {
   const router = useRouter();
   const params = useParams();
-  const { invoices } = useData();
-  const { settings } = useSettings();
+  const { invoices, settings } = useData();
   const { toast } = useToast();
   const id = params.id as string;
   const invoice = invoices?.find(inv => inv.id === id);

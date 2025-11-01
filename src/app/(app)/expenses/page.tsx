@@ -4,7 +4,6 @@
 import Link from 'next/link';
 import { PlusCircle, Loader2, Trash2, Wallet } from 'lucide-react';
 import { useData } from '@/context/DataContext';
-import { useUsers } from '@/context/UserContext';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -26,8 +25,7 @@ import AddExpenseForm from './add-expense-form';
 
 
 export default function ExpensesPage() {
-  const { expenses, isLoading, deleteExpense } = useData();
-  const { currentUser } = useUsers();
+  const { expenses, isLoading, deleteExpense, currentUser } = useData();
   const { toast } = useToast();
 
   const handleDelete = (expenseId: string) => {

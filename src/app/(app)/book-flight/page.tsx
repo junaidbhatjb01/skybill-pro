@@ -13,7 +13,6 @@ import { flightBookingSchema, passengersFormSchema, type FlightBookingFormValues
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useData, type StoredSeriesTicket } from '@/context/DataContext';
-import { useSettings } from '@/context/SettingsContext';
 import { AppLogo } from '@/components/app-logo';
 
 import { PageHeader } from '@/components/page-header';
@@ -42,8 +41,7 @@ type BookingState =
 export default function BookFlightPage() {
   const [bookingState, setBookingState] = useState<BookingState>({ step: 'idle' });
   const { toast } = useToast();
-  const { settings } = useSettings();
-  const { tickets, bookSeats, addInvoice, addBooking, getBookingById } = useData();
+  const { settings, tickets, bookSeats, addInvoice, addBooking, getBookingById } = useData();
 
   const searchForm = useForm<FlightBookingFormValues>({
     resolver: zodResolver(flightBookingSchema),

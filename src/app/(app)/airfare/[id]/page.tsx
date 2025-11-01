@@ -9,13 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Edit, Trash, PlaneTakeoff, Clock, Users, IndianRupee, Calendar, Printer, Download, Share2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { useSettings } from '@/context/SettingsContext';
 import { AppLogo } from '@/components/app-logo';
 import Image from 'next/image';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
-import { useUsers } from '@/context/UserContext';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,9 +30,7 @@ export default function TicketDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const { tickets, deleteTicket } = useData();
-  const { settings } = useSettings();
-  const { currentUser } = useUsers();
+  const { tickets, deleteTicket, currentUser, settings } = useData();
   
   const id = decodeURIComponent(params.id as string);
   const ticket = tickets.find(t => t.id === id);

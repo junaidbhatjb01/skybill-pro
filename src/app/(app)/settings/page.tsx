@@ -8,9 +8,7 @@ import React, { useState, useEffect } from 'react';
 
 import { agencySettingsSchema, type AgencySettingsFormValues, staffSchema, type StaffFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
-import { useSettings, type ThemeName, type TemplateName } from '@/context/SettingsContext';
-import { useUsers, type StoredUser } from '@/context/UserContext';
-import { useData } from '@/context/DataContext';
+import { useData, type ThemeName, type TemplateName, type StoredUser } from '@/context/DataContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -68,9 +66,17 @@ const templates: { name: TemplateName, label: string, description: string }[] = 
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const { settings, setSettings } = useSettings();
-  const { backupData, restoreData } = useData();
-  const { users, addUser, updateUser, deleteUser, isLoading: isUsersLoading } = useUsers();
+  const { 
+    settings, 
+    setSettings, 
+    backupAllData, 
+    restoreAllData, 
+    users, 
+    addUser, 
+    updateUser, 
+    deleteUser, 
+    isLoading: isUsersLoading 
+  } = useData();
 
   const [staff, setStaff] = useState<StoredUser[]>([]);
   const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
@@ -176,10 +182,9 @@ export default function SettingsPage() {
 
 
   const handleBackup = () => {
-    const allData = backupData();
-    const backup: { [key: string]: any } = { ...allData, agencySettings: settings };
+    const allData = backupAllData();
     
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(allData, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -202,10 +207,7 @@ export default function SettingsPage() {
       reader.onload = (e) => {
         try {
           const restored = JSON.parse(e.target?.result as string);
-          if (restored.agencySettings) {
-            setSettings(restored.agencySettings);
-          }
-          restoreData(restored);
+          restoreAllData(restored);
           toast({
             title: 'Restore Successful',
             description: 'Your data has been restored. The page will now reload.',
@@ -749,3 +751,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    

@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -13,8 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { useSettings } from '@/context/SettingsContext';
-import { useUsers } from '@/context/UserContext';
+import { useData } from '@/context/DataContext';
 import type { StaffFormValues } from '@/lib/schemas';
 
 
@@ -29,8 +29,7 @@ type SignupFormValues = z.infer<typeof signupSchema>;
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { setSettings } = useSettings();
-  const { addUser, login } = useUsers();
+  const { setSettings, addUser, login } = useData();
 
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),

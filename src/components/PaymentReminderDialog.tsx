@@ -11,8 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import type { StoredInvoice } from '@/context/DataContext';
-import { useSettings } from '@/context/SettingsContext';
+import { useData, type StoredInvoice } from '@/context/DataContext';
 
 interface PaymentReminderDialogProps {
   invoice: StoredInvoice;
@@ -30,7 +29,7 @@ export function PaymentReminderDialog({
   onOpenChange,
 }: PaymentReminderDialogProps) {
   const { toast } = useToast();
-  const { settings } = useSettings();
+  const { settings } = useData();
 
   const handleSendReminder = () => {
     // In a real app, this would trigger a backend service to send an email.

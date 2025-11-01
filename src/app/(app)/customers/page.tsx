@@ -22,7 +22,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useUsers } from '@/context/UserContext';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,8 +36,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 
 export default function CustomersPage() {
-  const { customers, isLoading, deleteCustomer } = useData();
-  const { currentUser } = useUsers();
+  const { customers, isLoading, deleteCustomer, currentUser } = useData();
   const { toast } = useToast();
 
   const handleDelete = (id: string, name: string) => {

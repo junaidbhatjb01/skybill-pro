@@ -23,7 +23,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useUsers } from '@/context/UserContext';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,8 +37,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 
 export default function AirfarePage() {
-  const { tickets, isLoading, deleteTicket } = useData();
-  const { currentUser } = useUsers();
+  const { tickets, isLoading, deleteTicket, currentUser } = useData();
   const { toast } = useToast();
 
   const handleDelete = (id: string) => {
