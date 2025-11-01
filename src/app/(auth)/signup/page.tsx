@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -13,9 +14,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 
 
 const signupSchema = z.object({
@@ -50,25 +51,28 @@ export default function SignupPage() {
       // 2. Update the user's profile
       await updateProfile(user, { displayName: values.agencyName });
 
-      // 3. Create the agency document in Firestore
+      // 3. Create Firestore documents
       const agencyDocRef = doc(firestore, 'agencies', user.uid);
-      setDocumentNonBlocking(agencyDocRef, {
-        id: user.uid,
-        name: values.agencyName,
-        email: values.email,
-        createdAt: serverTimestamp(),
-      }, { merge: true });
-
-      // 4. Create the corresponding staff account for the admin
       const staffDocRef = doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
-      setDocumentNonBlocking(staffDocRef, {
+
+      // Use Promise.all to ensure both writes complete before proceeding
+      await Promise.all([
+        setDoc(agencyDocRef, {
+          id: user.uid,
+          name: values.agencyName,
+          email: values.email,
+          companyName: values.agencyName,
+          createdAt: serverTimestamp(),
+        }, { merge: true }),
+        setDoc(staffDocRef, {
           id: user.uid,
           agencyId: user.uid,
           email: values.email,
           role: 'admin',
           name: values.agencyName,
           createdAt: serverTimestamp(),
-      }, {});
+        }, {})
+      ]);
 
       toast({
         title: 'Account Created',
