@@ -1,3 +1,4 @@
+
 'use client';
 
 import { PageHeader } from '@/components/page-header';
@@ -13,7 +14,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Eye, Loader2, Edit, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useAuth, useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -163,7 +164,7 @@ export default function InvoicesPage() {
                             <Link href={`/invoices/${invoice.id}`}>
                               <Eye className="mr-2 h-4 w-4" />
                               View
-                            </Link>_
+                            </Link>
                           </DropdownMenuItem>
                           {currentUser?.role === 'admin' && (
                             <>
