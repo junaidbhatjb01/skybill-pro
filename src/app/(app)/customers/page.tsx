@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Loader2, Edit, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useAuth, useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,6 +47,14 @@ export default function CustomersPage() {
   }, [firestore, user]);
 
   const { data: customers, isLoading } = useCollection(customersQuery);
+
+  const staffQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, `agencies/${user.uid}`);
+  }, [firestore, user]);
+  const { data: agencyUser } = useDoc(staffQuery);
+  const currentUserIsAdmin = agencyUser?.role === 'admin';
+
 
   const handleDelete = (id: string, name: string) => {
     if (!user) return;
@@ -105,7 +113,7 @@ export default function CustomersPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          {/* Role check needed here */}
+                          {currentUserIsAdmin && (
                           <>
                             <DropdownMenuItem>
                             <Edit className="mr-2 h-4 w-4" />
@@ -135,6 +143,7 @@ export default function CustomersPage() {
                             </AlertDialogContent>
                             </AlertDialog>
                           </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>

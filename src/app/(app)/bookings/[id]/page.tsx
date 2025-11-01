@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -12,7 +11,7 @@ import { format } from 'date-fns';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth, useDoc, useFirestore } from '@/firebase';
+import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useMemo } from 'react';
 
@@ -26,7 +25,7 @@ export default function BookingDetailPage() {
   const id = params.id as string;
   const agencyId = user?.uid;
 
-  const bookingRef = useMemo(() => {
+  const bookingRef = useMemoFirebase(() => {
     if (!agencyId || !id) return null;
     return doc(firestore, `agencies/${agencyId}/bookings/${id}`);
   }, [firestore, agencyId, id]);
@@ -34,7 +33,7 @@ export default function BookingDetailPage() {
   const { data: booking, isLoading } = useDoc(bookingRef);
 
   // We need to fetch the ticket separately
-  const ticketRef = useMemo(() => {
+  const ticketRef = useMemoFirebase(() => {
     if (!booking?.ticketId || !agencyId) return null;
     return doc(firestore, `agencies/${agencyId}/air_tickets/${booking.ticketId}`);
   }, [firestore, agencyId, booking?.ticketId]);
@@ -181,7 +180,7 @@ export default function BookingDetailPage() {
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                     <div>
                     <p className="text-sm text-muted-foreground">Date</p>
-                    <p className="font-semibold">{format(new Date(searchData.departureDate), 'PPP')}</p>
+                    <p className="font-semibold">{format(new Date(searchData.departureDate.seconds * 1000), 'PPP')}</p>
                     </div>
                     <div>
                     <p className="text-sm text-muted-foreground">Passengers</p>
@@ -205,5 +204,3 @@ export default function BookingDetailPage() {
     </div>
   );
 }
-
-    

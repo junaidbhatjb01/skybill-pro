@@ -41,17 +41,30 @@ export default function DashboardPage() {
   const isLoading = ticketsLoading || invoicesLoading || bookingsLoading;
 
   const kpiData = useMemo(() => {
-    if (!tickets) return [];
-    const soldTickets = tickets.filter(t => t.status === 'sold' || (t.initialSeats && t.seats < t.initialSeats));
-    const totalSales = soldTickets.reduce((acc, t) => {
-        const seatsSold = (t.initialSeats || 0) - t.seats;
-        return acc + (seatsSold * t.sellingPrice);
+    if (!tickets || !bookings) return [];
+    
+    // Calculate total sales from all bookings
+    const totalSales = bookings.reduce((acc, booking) => {
+        const ticket = tickets.find(t => t.id === booking.ticketId);
+        if (ticket) {
+            return acc + (booking.passengers.length * ticket.sellingPrice);
+        }
+        return acc;
     }, 0);
-    const ticketsSoldCount = soldTickets.reduce((acc, t) => acc + ((t.initialSeats || 0) - t.seats), 0);
-    const totalProfit = soldTickets.reduce((acc, t) => {
-         const seatsSold = (t.initialSeats || 0) - t.seats;
-        return acc + (seatsSold * (t.sellingPrice - t.costPrice));
+
+    // Calculate total tickets sold from all bookings
+    const ticketsSoldCount = bookings.reduce((acc, booking) => acc + booking.passengers.length, 0);
+    
+    // Calculate total profit from all bookings
+    const totalProfit = bookings.reduce((acc, booking) => {
+        const ticket = tickets.find(t => t.id === booking.ticketId);
+        if (ticket) {
+            const profitPerTicket = ticket.sellingPrice - ticket.costPrice;
+            return acc + (booking.passengers.length * profitPerTicket);
+        }
+        return acc;
     }, 0);
+
 
     return [
       {
@@ -73,7 +86,7 @@ export default function DashboardPage() {
         description: 'Total profit generated.',
       },
     ];
-  }, [tickets]);
+  }, [tickets, bookings]);
 
   const overdueInvoices = useMemo(() => {
     if (!invoices) return [];

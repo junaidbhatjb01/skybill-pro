@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useAuth, useDoc, useFirestore } from '@/firebase';
+import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase';
 import { useMemo } from 'react';
@@ -39,20 +39,21 @@ export default function TicketDetailPage() {
   const id = decodeURIComponent(params.id as string);
   const agencyId = user?.uid;
 
-  const ticketRef = useMemo(() => {
+  const ticketRef = useMemoFirebase(() => {
     if (!agencyId || !id) return null;
     return doc(firestore, `agencies/${agencyId}/air_tickets/${id}`);
   }, [firestore, agencyId, id]);
 
   const { data: ticket, isLoading } = useDoc(ticketRef);
   
-  const staffQuery = useMemo(() => {
+  const staffQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
+    return doc(firestore, `agencies/${user.uid}`);
   }, [firestore, user]);
-  const { data: currentUser } = useDoc(staffQuery);
+  const { data: agencyUser } = useDoc(staffQuery);
+  const currentUserIsAdmin = agencyUser?.role === 'admin';
 
-  const agencyRef = useMemo(() => {
+  const agencyRef = useMemoFirebase(() => {
     if (!agencyId) return null;
     return doc(firestore, `agencies/${agencyId}`);
   }, [firestore, agencyId]);
@@ -160,7 +161,7 @@ export default function TicketDetailPage() {
             <Button variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4" />Print</Button>
             <Button variant="outline" onClick={handleDownload}><Download className="mr-2 h-4 w-4" />Download</Button>
             <Button variant="outline" onClick={handleShare}><Share2 className="mr-2 h-4 w-4" />Share</Button>
-            {currentUser?.role === 'admin' && (
+            {currentUserIsAdmin && (
             <>
             <Button asChild>
               <Link href={`/airfare/edit/${encodeURIComponent(id)}`}>
@@ -213,7 +214,7 @@ export default function TicketDetailPage() {
                         </div>
                          <div>
                             <p className="text-xs text-muted-foreground">DATE</p>
-                            <p className="font-semibold">{new Date(ticket.purchaseDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                            <p className="font-semibold">{new Date(ticket.purchaseDate.toDate()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                         </div>
                         <div className="text-right">
                             <p className="text-xs text-muted-foreground">TICKET NUMBER</p>

@@ -23,6 +23,12 @@ export default function ReportsPage() {
   const firestore = useFirestore();
   const { user } = useAuth();
 
+  const bookingsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/bookings`);
+  }, [firestore, user]);
+  const { data: bookings } = useCollection(bookingsQuery);
+  
   const ticketsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(firestore, `agencies/${user.uid}/air_tickets`);
@@ -70,9 +76,9 @@ export default function ReportsPage() {
         period = format(now, 'MMMM yyyy');
     }
 
-    const relevantTickets = tickets?.filter(t => {
-      const updatedAt = t.updatedAt.toDate();
-      return (t.status === 'sold' || (t.initialSeats && t.seats < t.initialSeats)) && updatedAt >= startDate && updatedAt <= endDate;
+    const relevantBookings = bookings?.filter(b => {
+        const bookingDate = b.bookingDate.toDate();
+        return bookingDate >= startDate && bookingDate <= endDate;
     }) || [];
     
     const relevantExpenses = expenses?.filter(e => {
@@ -83,12 +89,12 @@ export default function ReportsPage() {
     let totalSales = 0;
     let totalCost = 0;
     
-    relevantTickets.forEach(ticket => {
-        const soldDate = ticket.updatedAt.toDate();
-        if (soldDate >= startDate && soldDate <= endDate) {
-            const seatsSoldInPeriod = (ticket.initialSeats || 0) - ticket.seats; // simplified assumption
-            totalSales += seatsSoldInPeriod * ticket.sellingPrice;
-            totalCost += seatsSoldInPeriod * ticket.costPrice;
+    relevantBookings.forEach(booking => {
+        const ticket = tickets?.find(t => t.id === booking.ticketId);
+        if (ticket) {
+            const seatsSold = booking.passengers.length;
+            totalSales += seatsSold * ticket.sellingPrice;
+            totalCost += seatsSold * ticket.costPrice;
         }
     });
 

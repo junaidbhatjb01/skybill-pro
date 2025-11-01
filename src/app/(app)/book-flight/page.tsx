@@ -1,4 +1,3 @@
-
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -146,16 +145,18 @@ export default function BookFlightPage() {
 
         // Create new booking
         const bookingsCollection = collection(firestore, `agencies/${agencyId}/bookings`);
-        const newBookingRef = await addDocumentNonBlocking(bookingsCollection, {
-            ticketId: ticket.id,
-            passengers: passengersData.passengers,
-            bookingDate: serverTimestamp(),
-            searchData: {
-                departureCity: searchForm.getValues('departureCity'),
-                arrivalCity: searchForm.getValues('arrivalCity'),
-                departureDate: searchForm.getValues('departureDate'),
-            },
-        });
+        const newBookingData = {
+          ticketId: ticket.id,
+          passengers: passengersData.passengers,
+          bookingDate: serverTimestamp(),
+          searchData: {
+              departureCity: searchForm.getValues('departureCity'),
+              arrivalCity: searchForm.getValues('arrivalCity'),
+              departureDate: searchForm.getValues('departureDate'),
+          },
+        };
+
+        const newBookingRef = await addDocumentNonBlocking(bookingsCollection, newBookingData);
         
         toast({
           title: 'Booking Successful!',
@@ -457,7 +458,7 @@ export default function BookFlightPage() {
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                       <div>
                         <p className="text-sm text-muted-foreground">Date</p>
-                        <p className="font-semibold">{format(new Date(searchData.departureDate), 'PPP')}</p>
+                        <p className="font-semibold">{format(new Date(searchData.departureDate.seconds * 1000), 'PPP')}</p>
                       </div>
                        <div>
                         <p className="text-sm text-muted-foreground">Passengers</p>
@@ -646,5 +647,3 @@ export default function BookFlightPage() {
     </div>
   );
 }
-
-    

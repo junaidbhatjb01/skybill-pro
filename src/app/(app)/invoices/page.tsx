@@ -1,4 +1,3 @@
-
 'use client';
 
 import { PageHeader } from '@/components/page-header';
@@ -53,9 +52,10 @@ export default function InvoicesPage() {
 
   const staffQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
+    return doc(firestore, `agencies/${user.uid}`);
   }, [firestore, user]);
-  const { data: currentUser } = useDoc(staffQuery);
+  const { data: agencyUser } = useDoc(staffQuery);
+  const currentUserIsAdmin = agencyUser?.role === 'admin';
 
   const getInvoiceNumber = (invoiceId: string, index: number) => {
     return `INV-${String(index + 1).padStart(4, '0')}`
@@ -166,7 +166,7 @@ export default function InvoicesPage() {
                               View
                             </Link>
                           </DropdownMenuItem>
-                          {currentUser?.role === 'admin' && (
+                          {currentUserIsAdmin && (
                             <>
                                 <DropdownMenuItem>
                                     <Edit className="mr-2 h-4 w-4" />

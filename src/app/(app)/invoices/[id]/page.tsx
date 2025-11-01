@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -15,7 +14,7 @@ import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
-import { useAuth, useDoc, useFirestore } from '@/firebase';
+import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useMemo } from 'react';
 
@@ -28,14 +27,14 @@ export default function InvoiceDetailPage() {
   const agencyId = user?.uid;
   const id = params.id as string;
   
-  const invoiceRef = useMemo(() => {
+  const invoiceRef = useMemoFirebase(() => {
     if (!agencyId || !id) return null;
     return doc(firestore, `agencies/${agencyId}/invoices/${id}`);
   }, [firestore, agencyId, id]);
 
   const { data: invoice, isLoading } = useDoc(invoiceRef);
   
-  const settingsRef = useMemo(() => {
+  const settingsRef = useMemoFirebase(() => {
     if (!agencyId) return null;
     return doc(firestore, `agencies/${agencyId}`);
   }, [firestore, agencyId]);
@@ -443,5 +442,3 @@ export default function InvoiceDetailPage() {
     </div>
   );
 }
-
-    

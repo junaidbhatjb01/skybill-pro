@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { PlusCircle, Loader2, Trash2, Wallet } from 'lucide-react';
-import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useAuth, useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -35,11 +35,12 @@ export default function ExpensesPage() {
   }, [firestore, user]);
   const { data: expenses, isLoading } = useCollection(expensesQuery);
 
-  const staffQuery = useMemoFirebase(() => {
+  const agencyUserQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
+    return doc(firestore, `agencies/${user.uid}`);
   }, [firestore, user]);
-  const { data: currentUser } = useDoc(staffQuery);
+  const { data: agencyUser } = useDoc(agencyUserQuery);
+  const currentUserIsAdmin = agencyUser?.role === 'admin';
 
   const handleDelete = (expenseId: string) => {
     if (!user) return;
@@ -51,7 +52,7 @@ export default function ExpensesPage() {
     });
   };
 
-  if (currentUser?.role === 'staff') {
+  if (!currentUserIsAdmin) {
     return (
       <div>
         <PageHeader title="Add New Expense" description="Fill out the details for a new expense entry." />

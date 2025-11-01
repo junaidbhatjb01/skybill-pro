@@ -18,7 +18,7 @@ export function AppLogo({ className }: { className?: string }) {
   const { data: settings } = useDoc(agencyRef);
 
   const logo = settings?.logo;
-  const companyName = settings?.name || 'SkyBill Pro';
+  const companyName = settings?.companyName || 'SkyBill Pro';
 
   return (
     <div className={cn("flex items-center gap-2 text-primary font-semibold", className)}>

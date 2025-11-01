@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Loader2, Edit, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useAuth, useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,9 +49,10 @@ export default function GoodsPage() {
 
   const staffQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
+    return doc(firestore, `agencies/${user.uid}`);
   }, [firestore, user]);
-  const { data: currentUser } = useDoc(staffQuery);
+  const { data: agencyUser } = useDoc(staffQuery);
+  const currentUserIsAdmin = agencyUser?.role === 'admin';
 
   const handleDelete = (id: string, name: string) => {
     if (!user) return;
@@ -110,7 +111,7 @@ export default function GoodsPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                           {currentUser?.role === 'admin' && (
+                           {currentUserIsAdmin && (
                             <>
                               <DropdownMenuItem>
                                 <Edit className="mr-2 h-4 w-4" />
@@ -141,7 +142,7 @@ export default function GoodsPage() {
                               </AlertDialog>
                             </>
                           )}
-                          {currentUser?.role !== 'admin' && <DropdownMenuItem disabled>No actions available</DropdownMenuItem>}
+                          {!currentUserIsAdmin && <DropdownMenuItem disabled>No actions available</DropdownMenuItem>}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>

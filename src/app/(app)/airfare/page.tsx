@@ -51,9 +51,14 @@ export default function AirfarePage() {
   
   const staffQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
+    // Assuming staff role is stored in a document keyed by user's UID
+    // This might need adjustment based on your actual data structure.
+    // For example, if you have a single document for the user profile:
+    return doc(firestore, `agencies/${user.uid}`);
   }, [firestore, user]);
-  const { data: currentUser } = useDoc(staffQuery);
+  const { data: agencyUser } = useDoc(staffQuery);
+  const currentUserIsAdmin = agencyUser?.role === 'admin';
+
 
   const handleDelete = (id: string) => {
     if (!user) return;
@@ -131,7 +136,7 @@ export default function AirfarePage() {
                               View
                             </Link>
                           </DropdownMenuItem>
-                          {currentUser?.role === 'admin' && (
+                          {currentUserIsAdmin && (
                           <>
                             <DropdownMenuItem asChild>
                               <Link href={`/airfare/edit/${encodeURIComponent(ticket.id)}`}>
