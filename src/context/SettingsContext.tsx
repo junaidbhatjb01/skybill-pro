@@ -36,26 +36,30 @@ const LOCAL_STORAGE_KEYS = [
 ];
 
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {
-  const [settings, setSettings] = useState<AgencySettingsFormValues>(() => {
-    if (typeof window === 'undefined') {
-      return defaultSettings;
-    }
-    try {
-      const item = window.localStorage.getItem('agencySettings');
-      return item ? JSON.parse(item) : defaultSettings;
-    } catch (error) {
-      console.error(error);
-      return defaultSettings;
-    }
-  });
+  const [settings, setSettings] = useState<AgencySettingsFormValues>(defaultSettings);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('agencySettings', JSON.stringify(settings));
+      const item = window.localStorage.getItem('agencySettings');
+      setSettings(item ? JSON.parse(item) : defaultSettings);
     } catch (error) {
       console.error(error);
+      setSettings(defaultSettings);
+    } finally {
+      setIsInitialized(true);
     }
-  }, [settings]);
+  }, []);
+
+  useEffect(() => {
+    if (isInitialized) {
+        try {
+            window.localStorage.setItem('agencySettings', JSON.stringify(settings));
+        } catch (error) {
+            console.error(error);
+        }
+    }
+  }, [settings, isInitialized]);
 
   const backupData = () => {
     if (typeof window === 'undefined') return;

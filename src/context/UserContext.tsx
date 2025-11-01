@@ -59,8 +59,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     } catch (error) {
       console.error("Failed to load users from localStorage", error);
       setUsers([defaultAdminUser]);
-    } finally {
-      setIsLoading(false);
     }
 
     try {
@@ -70,6 +68,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         }
     } catch (error) {
         console.error("Failed to load current user from sessionStorage", error);
+    } finally {
+        setIsLoading(false);
     }
   }, []);
 
