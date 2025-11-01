@@ -1,0 +1,193 @@
+/**
+ * @fileoverview Firestore Security Rules for SkyBill Pro.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict agency-based ownership model. Each agency controls access to its
+ * associated data (staff accounts, customers, invoices, air tickets, and reports). Access is
+ * granted to authenticated users (agency staff) for data within their agency.
+ *
+ * Data Structure:
+ * The data is organized hierarchically under the /agencies/{agencyId} path.
+ * - /agencies/{agencyId}: Agency profiles.
+ * - /agencies/{agencyId}/staff_accounts/{staffAccountId}: Staff accounts for the agency.
+ * - /agencies/{agencyId}/customers/{customerId}: Customers of the agency.
+ * - /agencies/{agencyId}/invoices/{invoiceId}: Invoices for the agency's customers.
+ * - /agencies/{agencyId}/air_tickets/{airTicketId}: Air tickets booked by the agency for customers.
+ * - /agencies/{agencyId}/reports/{reportId}: Profit/loss reports for the agency.
+ *
+ * Key Security Decisions:
+ * - Only authenticated users (staff) can access data.
+ * - Data access is restricted to the agency the staff member belongs to.
+ * - Listing of all agencies is disallowed to prevent information leakage.
+ * - The `agencyId` is denormalized into each document within the agency's subcollections to
+ *   enable efficient security rules without additional reads.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Prevents listing all agencies.
+     * @path /agencies
+     * @allow None - Listing all agencies is not permitted.
+     * @deny list: if true;
+     * @principle Prevents unauthorized listing of agencies.
+     */
+    match /agencies {
+      allow get: if false;
+      allow list: if false;
+    }
+
+    /**
+     * @description Manages access to agency profiles.
+     * @path /agencies/{agencyId}
+     * @allow create: if isSignedIn() && request.resource.data.id == request.auth.uid; - Allows a user to create their own agency profile if the agencyId matches their UID.
+     * @allow get: if isSignedIn(); - Allows any signed-in user to read agency profiles.
+     * @allow update: if isSignedIn() && isOwner(agencyId) && resource != null; - Allows the owner to update their agency profile if the agencyId matches their UID and the document exists.
+     * @allow delete: if isSignedIn() && isOwner(agencyId) && resource != null; - Allows the owner to delete their agency profile if the agencyId matches their UID and the document exists.
+     * @deny create: if request.resource.data.id != request.auth.uid; - Denies creation if the agencyId doesn't match the user's UID.
+     * @deny update: if !isOwner(agencyId) || resource == null; - Denies update if not the owner or the document doesn't exist.
+     * @deny delete: if !isOwner(agencyId) || resource == null; - Denies delete if not the owner or the document doesn't exist.
+     * @principle Enforces agency ownership and prevents unauthorized access.
+     */
+    match /agencies/{agencyId} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn() && request.auth.uid == agencyId;
+      allow update: if isSignedIn() && isExistingOwner(agencyId);
+      allow delete: if isSignedIn() && isExistingOwner(agencyId);
+    }
+
+    /**
+     * @description Manages access to staff accounts within an agency.
+     * @path /agencies/{agencyId}/staff_accounts/{staffAccountId}
+     * @allow create: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to create new staff accounts within their agency.
+     * @allow get: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to read staff accounts within their agency.
+     * @allow list: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to list staff accounts within their agency.
+     * @allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to update staff accounts within their agency if the document exists.
+     * @allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to delete staff accounts within their agency if the document exists.
+     * @deny create: if !isAgencyStaff(agencyId); - Denies creation if the user is not agency staff.
+     * @deny get: if !isAgencyStaff(agencyId); - Denies read access if the user is not agency staff.
+     * @deny list: if !isAgencyStaff(agencyId); - Denies listing if the user is not agency staff.
+     * @deny update: if !isAgencyStaff(agencyId) || resource == null; - Denies update if the user is not agency staff or the document doesn't exist.
+     * @deny delete: if !isAgencyStaff(agencyId) || resource == null; - Denies delete if the user is not agency staff or the document doesn't exist.
+     * @principle Restricts staff account management to authorized agency staff.
+     */
+    match /agencies/{agencyId}/staff_accounts/{staffAccountId} {
+      allow get: if isSignedIn() && isAgencyStaff(agencyId);
+      allow list: if isSignedIn() && isAgencyStaff(agencyId);
+      allow create: if isSignedIn() && isAgencyStaff(agencyId);
+      allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+      allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+    }
+
+    /**
+     * @description Manages access to customer profiles within an agency.
+     * @path /agencies/{agencyId}/customers/{customerId}
+     * @allow create: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to create customer profiles within their agency.
+     * @allow get: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to read customer profiles within their agency.
+     * @allow list: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to list customer profiles within their agency.
+     * @allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to update customer profiles within their agency if the document exists.
+     * @allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to delete customer profiles within their agency if the document exists.
+     * @deny create: if !isAgencyStaff(agencyId); - Denies creation if the user is not agency staff.
+     * @deny get: if !isAgencyStaff(agencyId); - Denies read access if the user is not agency staff.
+     * @deny list: if !isAgencyStaff(agencyId); - Denies listing if the user is not agency staff.
+     * @deny update: if !isAgencyStaff(agencyId) || resource == null; - Denies update if the user is not agency staff or the document doesn't exist.
+     * @deny delete: if !isAgencyStaff(agencyId) || resource == null; - Denies delete if the user is not agency staff or the document doesn't exist.
+     * @principle Restricts customer profile management to authorized agency staff.
+     */
+    match /agencies/{agencyId}/customers/{customerId} {
+      allow get: if isSignedIn() && isAgencyStaff(agencyId);
+      allow list: if isSignedIn() && isAgencyStaff(agencyId);
+      allow create: if isSignedIn() && isAgencyStaff(agencyId);
+      allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+      allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+    }
+
+    /**
+     * @description Manages access to invoices within an agency.
+     * @path /agencies/{agencyId}/invoices/{invoiceId}
+     * @allow create: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to create invoices within their agency.
+     * @allow get: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to read invoices within their agency.
+     * @allow list: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to list invoices within their agency.
+     * @allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to update invoices within their agency if the document exists.
+     * @allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to delete invoices within their agency if the document exists.
+     * @deny create: if !isAgencyStaff(agencyId); - Denies creation if the user is not agency staff.
+     * @deny get: if !isAgencyStaff(agencyId); - Denies read access if the user is not agency staff.
+     * @deny list: if !isAgencyStaff(agencyId); - Denies listing if the user is not agency staff.
+     * @deny update: if !isAgencyStaff(agencyId) || resource == null; - Denies update if the user is not agency staff or the document doesn't exist.
+     * @deny delete: if !isAgencyStaff(agencyId) || resource == null; - Denies delete if the user is not agency staff or the document doesn't exist.
+     * @principle Restricts invoice management to authorized agency staff.
+     */
+    match /agencies/{agencyId}/invoices/{invoiceId} {
+      allow get: if isSignedIn() && isAgencyStaff(agencyId);
+      allow list: if isSignedIn() && isAgencyStaff(agencyId);
+      allow create: if isSignedIn() && isAgencyStaff(agencyId);
+      allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+      allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+    }
+
+    /**
+     * @description Manages access to air tickets within an agency.
+     * @path /agencies/{agencyId}/air_tickets/{airTicketId}
+     * @allow create: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to create air tickets within their agency.
+     * @allow get: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to read air tickets within their agency.
+     * @allow list: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to list air tickets within their agency.
+     * @allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to update air tickets within their agency if the document exists.
+     * @allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to delete air tickets within their agency if the document exists.
+     * @deny create: if !isAgencyStaff(agencyId); - Denies creation if the user is not agency staff.
+     * @deny get: if !isAgencyStaff(agencyId); - Denies read access if the user is not agency staff.
+     * @deny list: if !isAgencyStaff(agencyId); - Denies listing if the user is not agency staff.
+     * @deny update: if !isAgencyStaff(agencyId) || resource == null; - Denies update if the user is not agency staff or the document doesn't exist.
+     * @deny delete: if !isAgencyStaff(agencyId) || resource == null; - Denies delete if the user is not agency staff or the document doesn't exist.
+     * @principle Restricts air ticket management to authorized agency staff.
+     */
+    match /agencies/{agencyId}/air_tickets/{airTicketId} {
+      allow get: if isSignedIn() && isAgencyStaff(agencyId);
+      allow list: if isSignedIn() && isAgencyStaff(agencyId);
+      allow create: if isSignedIn() && isAgencyStaff(agencyId);
+      allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+      allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+    }
+
+    /**
+     * @description Manages access to reports within an agency.
+     * @path /agencies/{agencyId}/reports/{reportId}
+     * @allow create: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to create reports within their agency.
+     * @allow get: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to read reports within their agency.
+     * @allow list: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to list reports within their agency.
+     * @allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to update reports within their agency if the document exists.
+     * @allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to delete reports within their agency if the document exists.
+     * @deny create: if !isAgencyStaff(agencyId); - Denies creation if the user is not agency staff.
+     * @deny get: if !isAgencyStaff(agencyId); - Denies read access if the user is not agency staff.
+     * @deny list: if !isAgencyStaff(agencyId); - Denies listing if the user is not agency staff.
+     * @deny update: if !isAgencyStaff(agencyId) || resource == null; - Denies update if the user is not agency staff or the document doesn't exist.
+     * @deny delete: if !isAgencyStaff(agencyId) || resource == null; - Denies delete if the user is not agency staff or the document doesn't exist.
+     * @principle Restricts report management to authorized agency staff.
+     */
+    match /agencies/{agencyId}/reports/{reportId} {
+      allow get: if isSignedIn() && isAgencyStaff(agencyId);
+      allow list: if isSignedIn() && isAgencyStaff(agencyId);
+      allow create: if isSignedIn() && isAgencyStaff(agencyId);
+      allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+      allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(agencyId) {
+      return request.auth.uid == agencyId;
+    }
+
+    function isExistingOwner(agencyId) {
+      return isOwner(agencyId) && resource != null;
+    }
+
+    function isAgencyStaff(agencyId) {
+      return isSignedIn() && get(/databases/$(database)/documents/agencies/$(agencyId)/staff_accounts/$(request.auth.uid)).data.agencyId == agencyId;
+    }
+  }
+}
