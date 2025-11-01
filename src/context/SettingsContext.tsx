@@ -60,9 +60,6 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     if (isInitialized) {
         try {
             window.localStorage.setItem('agencySettings', JSON.stringify(settings));
-            // Apply theme to body
-            document.body.className = '';
-            document.body.classList.add(`theme-${settings.theme}`);
         } catch (error) {
             console.error(error);
         }
@@ -140,8 +137,6 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
 export const useSettings = () => {
   const context = useContext(SettingsContext);
   if (context === undefined) {
-    // This can happen on pages that don't have the provider, like auth pages.
-    // We return default settings so the app doesn't crash.
     return { 
       settings: defaultSettings, 
       setSettings: () => {},
@@ -151,3 +146,24 @@ export const useSettings = () => {
   }
   return context;
 };
+
+// Client-side component to apply the theme
+function ThemeInjector() {
+  const { settings } = useSettings();
+  useEffect(() => {
+    const root = document.documentElement;
+    root.className = '';
+    root.classList.add(`theme-${settings.theme}`);
+  }, [settings.theme]);
+
+  return null;
+}
+
+export function SettingsWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <SettingsProvider>
+      <ThemeInjector />
+      {children}
+    </SettingsProvider>
+  )
+}

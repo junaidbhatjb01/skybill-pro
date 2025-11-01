@@ -45,7 +45,6 @@ import { Button } from '@/components/ui/button';
 import { InvoiceProvider } from '@/context/InvoiceContext';
 import { SeriesProvider } from '@/context/SeriesContext';
 import { CustomerProvider } from '@/context/CustomerContext';
-import { SettingsProvider } from '@/context/SettingsContext';
 import { InventoryProvider } from '@/context/InventoryContext';
 import { BookingProvider } from '@/context/BookingContext';
 import { ExpenseProvider } from '@/context/ExpenseContext';
@@ -244,9 +243,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <UserProvider>
-      <SettingsProvider>
-        <AppLayoutContent>{children}</AppLayoutContent>
-      </SettingsProvider>
+      <AppLayoutContent>{children}</AppLayoutContent>
     </UserProvider>
   )
 }

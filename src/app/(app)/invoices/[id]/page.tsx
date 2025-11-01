@@ -102,7 +102,7 @@ export default function InvoiceDetailPage() {
   }
 
   const TemplateWrapper = ({ children }: { children: React.ReactNode }) => (
-    <Card id="invoice-to-print" className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans shadow-lg">
+    <Card id="invoice-to-print" className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans shadow-lg bg-card text-card-foreground border">
       {children}
     </Card>
   );
@@ -190,7 +190,7 @@ export default function InvoiceDetailPage() {
                     <h3 className="font-semibold text-muted-foreground mb-2">Payment Details</h3>
                     <div className="flex items-start gap-4">
                       {settings.qrCodeImage && (
-                        <div className="p-1 border rounded-md">
+                        <div className="p-1 border rounded-md bg-white">
                            <Image src={settings.qrCodeImage} alt="QR Code" width={80} height={80} />
                         </div>
                       )}
