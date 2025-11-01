@@ -20,6 +20,7 @@ interface InvoiceContextType {
   invoices: StoredInvoice[];
   isLoading: boolean;
   addInvoice: (invoice: InvoiceFormValues) => Promise<void>;
+  deleteInvoice: (invoiceId: string) => void;
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
@@ -82,9 +83,14 @@ export const InvoiceProvider = ({ children }: { children: ReactNode }) => {
 
     setInvoices(prev => [...prev, newInvoice].sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime()));
   };
+  
+  const deleteInvoice = (invoiceId: string) => {
+    setInvoices(prev => prev.filter(inv => inv.id !== invoiceId));
+  };
+
 
   return (
-    <InvoiceContext.Provider value={{ invoices, isLoading, addInvoice }}>
+    <InvoiceContext.Provider value={{ invoices, isLoading, addInvoice, deleteInvoice }}>
       {children}
     </InvoiceContext.Provider>
   );

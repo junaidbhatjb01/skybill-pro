@@ -23,6 +23,7 @@ interface UserContextType {
   isLoading: boolean;
   addUser: (user: StaffFormValues) => void;
   updateUser: (userId: string, updatedData: Partial<StoredUser>) => void;
+  deleteUser: (userId: string) => void;
   login: (email: string, password: string) => StoredUser | null;
   logout: () => void;
   setCurrentUser: (user: StoredUser | null) => void;
@@ -115,6 +116,16 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     );
   };
 
+  const deleteUser = (userId: string) => {
+    if (userId === currentUser?.id) {
+        // Optional: prevent user from deleting themselves, or handle logout
+        console.warn("User attempted to delete themselves.");
+        return;
+    }
+    setUsers(prevUsers => prevUsers.filter(user => user.id !== userId));
+  };
+
+
   const login = (email: string, password: string): StoredUser | null => {
     const user = users.find(u => u.email === email && u.password === password);
     if (user) {
@@ -129,7 +140,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <UserContext.Provider value={{ users, currentUser, isLoading, addUser, updateUser, login, logout, setCurrentUser }}>
+    <UserContext.Provider value={{ users, currentUser, isLoading, addUser, updateUser, deleteUser, login, logout, setCurrentUser }}>
       {children}
     </UserContext.Provider>
   );

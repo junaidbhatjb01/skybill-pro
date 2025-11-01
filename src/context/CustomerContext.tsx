@@ -17,6 +17,7 @@ interface CustomerContextType {
   customers: StoredCustomer[];
   isLoading: boolean;
   addCustomer: (customer: CustomerFormValues) => void;
+  deleteCustomer: (customerId: string) => void;
 }
 
 const CustomerContext = createContext<CustomerContextType | undefined>(undefined);
@@ -60,8 +61,12 @@ export const CustomerProvider = ({ children }: { children: ReactNode }) => {
     setCustomers(prev => [...prev, newCustomer]);
   };
 
+  const deleteCustomer = (customerId: string) => {
+    setCustomers(prev => prev.filter(c => c.id !== customerId));
+  };
+
   return (
-    <CustomerContext.Provider value={{ customers, isLoading, addCustomer }}>
+    <CustomerContext.Provider value={{ customers, isLoading, addCustomer, deleteCustomer }}>
       {children}
     </CustomerContext.Provider>
   );

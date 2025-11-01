@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle, Download, Printer, Mail, MoreVertical, Eye, Loader2 } from 'lucide-react';
+import { PlusCircle, MoreVertical, Eye, Loader2, Edit, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useInvoices } from '@/context/InvoiceContext';
 import { Badge } from '@/components/ui/badge';
@@ -20,13 +20,41 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
 import type { StoredInvoice } from '@/context/InvoiceContext';
+import { useUsers } from '@/context/UserContext';
+import { useToast } from '@/hooks/use-toast';
 
 export default function InvoicesPage() {
-  const { invoices, isLoading } = useInvoices();
+  const { invoices, isLoading, deleteInvoice } = useInvoices();
+  const { currentUser } = useUsers();
+  const { toast } = useToast();
+
+  const getInvoiceNumber = (invoiceId: string, index: number) => {
+    return `INV-${String(index + 1).padStart(4, '0')}`
+  }
+
+  const handleDelete = (id: string, invNumber: string) => {
+    deleteInvoice(id);
+    toast({
+        title: "Invoice Deleted",
+        description: `Invoice ${invNumber} has been deleted.`
+    });
+  }
 
   const calculateTotal = (invoice: StoredInvoice) => {
     const subtotal = invoice.items.reduce((acc, item) => acc + item.amount, 0);
@@ -87,11 +115,13 @@ export default function InvoicesPage() {
                   </TableCell>
                 </TableRow>
               ) : invoices && invoices.length > 0 ? (
-                invoices.map((invoice, index) => (
+                invoices.map((invoice, index) => {
+                  const invNumber = getInvoiceNumber(invoice.id, index);
+                  return (
                   <TableRow key={invoice.id}>
                     <TableCell>
                       <Link href={`/invoices/${invoice.id}`} className="font-medium text-primary hover:underline">
-                        INV-{String(index + 1).padStart(4, '0')}
+                        {invNumber}
                       </Link>
                     </TableCell>
                     <TableCell>{invoice.customer}</TableCell>
@@ -121,23 +151,42 @@ export default function InvoicesPage() {
                               View
                             </Link>
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Download className="mr-2 h-4 w-4" />
-                            Download
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Printer className="mr-2 h-4 w-4" />
-                            Print
-                          </DropdownMenuItem>
-                           <DropdownMenuItem>
-                            <Mail className="mr-2 h-4 w-4" />
-                            Send via Email
-                          </DropdownMenuItem>
+                          {currentUser?.role === 'admin' && (
+                            <>
+                                <DropdownMenuItem>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <div className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 text-destructive focus:text-destructive">
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            <span>Delete</span>
+                                        </div>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                        This will permanently delete invoice {invNumber}.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => handleDelete(invoice.id, invNumber)}>
+                                        Continue
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                           </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
-                ))
+                )})
               ) : (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center h-24">

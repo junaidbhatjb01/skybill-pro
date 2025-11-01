@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -15,12 +16,23 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { useUsers } from '@/context/UserContext';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function TicketDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const { tickets } = useSeries();
+  const { tickets, deleteTicket } = useSeries();
   const { settings } = useSettings();
   const { currentUser } = useUsers();
   
@@ -89,6 +101,16 @@ export default function TicketDetailPage() {
       });
     }
   };
+  
+  const handleDelete = () => {
+    if (!ticket) return;
+    deleteTicket(ticket.id);
+    toast({
+        title: "Ticket Deleted",
+        description: `Ticket #${ticket.ticketNumber} has been deleted.`
+    });
+    router.push('/airfare');
+  }
 
 
   const profitLoss = ticket.sellingPrice - ticket.costPrice;
@@ -117,7 +139,25 @@ export default function TicketDetailPage() {
             {currentUser?.role === 'admin' && (
               <>
                 <Button><Edit className="mr-2 h-4 w-4" />Edit</Button>
-                <Button variant="destructive"><Trash className="mr-2 h-4 w-4" />Delete</Button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive"><Trash className="mr-2 h-4 w-4" />Delete</Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete ticket #{ticket.ticketNumber}.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleDelete}>
+                        Continue
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </>
             )}
         </div>

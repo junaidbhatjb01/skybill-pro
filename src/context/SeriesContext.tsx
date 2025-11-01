@@ -20,6 +20,7 @@ interface SeriesContextType {
   tickets: StoredSeriesTicket[];
   isLoading: boolean;
   addTicket: (ticket: SeriesTicketFormValues) => void;
+  deleteTicket: (ticketId: string) => void;
   bookSeats: (ticketId: string, seatCount: number) => boolean;
 }
 
@@ -67,6 +68,10 @@ export const SeriesProvider = ({ children }: { children: ReactNode }) => {
     setTickets(prevTickets => [...prevTickets, newTicket]);
   };
 
+  const deleteTicket = (ticketId: string) => {
+    setTickets(prevTickets => prevTickets.filter(t => t.id !== ticketId));
+  };
+
   const bookSeats = (ticketId: string, seatCount: number): boolean => {
     const ticket = tickets.find(t => t.id === ticketId);
     if (!ticket || ticket.seats < seatCount) {
@@ -89,7 +94,7 @@ export const SeriesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <SeriesContext.Provider value={{ tickets, isLoading, addTicket, bookSeats }}>
+    <SeriesContext.Provider value={{ tickets, isLoading, addTicket, deleteTicket, bookSeats }}>
       {children}
     </SeriesContext.Provider>
   );

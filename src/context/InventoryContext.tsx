@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
@@ -15,6 +16,7 @@ interface InventoryContextType {
   inventory: StoredInventoryItem[];
   isLoading: boolean;
   addInventoryItem: (item: InventoryItemFormValues) => void;
+  deleteInventoryItem: (itemId: string) => void;
   updateInventoryItemQuantity: (itemId: string, newQuantity: number) => void;
 }
 
@@ -57,6 +59,10 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
     setInventory(prev => [...prev, newItem]);
   };
 
+  const deleteInventoryItem = (itemId: string) => {
+    setInventory(prev => prev.filter(i => i.id !== itemId));
+  };
+
   const updateInventoryItemQuantity = (itemId: string, newQuantity: number) => {
      setInventory(prev => 
       prev.map(item => 
@@ -68,7 +74,7 @@ export const InventoryProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <InventoryContext.Provider value={{ inventory, isLoading, addInventoryItem, updateInventoryItemQuantity }}>
+    <InventoryContext.Provider value={{ inventory, isLoading, addInventoryItem, deleteInventoryItem, updateInventoryItemQuantity }}>
       {children}
     </InventoryContext.Provider>
   );

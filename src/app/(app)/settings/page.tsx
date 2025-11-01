@@ -50,6 +50,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
 const themes: { name: ThemeName, label: string, colors: [string, string, string] }[] = [
     { name: 'forest', label: 'Forest', colors: ['bg-[#E8E6DB]', 'bg-[#4A674A]', 'bg-[#E1B000]'] },
@@ -68,7 +69,7 @@ const templates: { name: TemplateName, label: string, description: string }[] = 
 export default function SettingsPage() {
   const { toast } = useToast();
   const { settings, setSettings, backupData, restoreData } = useSettings();
-  const { users, addUser, updateUser, isLoading: isUsersLoading } = useUsers();
+  const { users, addUser, updateUser, deleteUser, isLoading: isUsersLoading } = useUsers();
 
   const [staff, setStaff] = useState<StoredUser[]>([]);
   const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
@@ -146,6 +147,14 @@ export default function SettingsPage() {
       });
     }
   }
+
+  const handleDeleteStaff = (userId: string, name: string) => {
+    deleteUser(userId);
+    toast({
+        title: "Staff Member Removed",
+        description: `${name} has been removed.`,
+    });
+  };
 
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, fieldName: 'logo' | 'qrCodeImage') => {
@@ -503,9 +512,37 @@ export default function SettingsPage() {
                         <TableCell>{member.email}</TableCell>
                         <TableCell>{member.role}</TableCell>
                         <TableCell className="text-right">
-                           <Button variant="ghost" size="icon">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
+                           <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                  <MoreVertical className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <div className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 text-destructive focus:text-destructive">
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            <span>Delete</span>
+                                        </div>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                        This action cannot be undone. This will permanently delete the account for {member.name}.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => handleDeleteStaff(member.id, member.name)}>
+                                        Continue
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                              </DropdownMenuContent>
+                           </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))
