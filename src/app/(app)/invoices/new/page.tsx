@@ -7,11 +7,12 @@ import { CalendarIcon, Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { useEffect } from 'react';
+import { collection, serverTimestamp } from 'firebase/firestore';
 
 import { invoiceSchema, type InvoiceFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useData } from '@/context/DataContext';
+import { useAuth, useCollection, useFirestore, addDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,7 +27,14 @@ import { Separator } from '@/components/ui/separator';
 export default function CreateInvoicePage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addInvoice, inventory } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
+  
+  const goodsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/goods`);
+  }, [firestore, user]);
+  const { data: inventory } = useCollection(goodsQuery);
   
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema),
@@ -69,22 +77,22 @@ export default function CreateInvoicePage() {
   }, [watchedItems, form]);
 
 
-  const onSubmit = async (values: InvoiceFormValues) => {
-    try {
-      await addInvoice(values);
-      toast({
-        title: 'Invoice Created',
-        description: `Successfully created invoice for ${values.customer}.`,
-      });
-      router.push('/invoices');
-    } catch (error: any) {
-      console.error("Failed to create invoice", error);
-      toast({
-        variant: "destructive",
-        title: 'Failed to create invoice',
-        description: error.message || 'An error occurred while saving the invoice. Please try again.',
-      });
+  const onSubmit = (values: InvoiceFormValues) => {
+    if (!user) {
+        toast({ variant: 'destructive', title: 'Authentication Error', description: 'You must be logged in to create an invoice.' });
+        return;
     }
+    const invoicesCollection = collection(firestore, `agencies/${user.uid}/invoices`);
+    addDocumentNonBlocking(invoicesCollection, {
+        ...values,
+        agencyId: user.uid,
+        createdAt: serverTimestamp(),
+    });
+    toast({
+      title: 'Invoice Created',
+      description: `Successfully created invoice for ${values.customer}.`,
+    });
+    router.push('/invoices');
   };
 
   const handleInventoryItemSelect = (inventoryItemId: string, index: number) => {
@@ -515,3 +523,5 @@ export default function CreateInvoicePage() {
     </div>
   );
 }
+
+    

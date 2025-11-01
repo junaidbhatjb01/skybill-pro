@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/componentsui/badge';
+import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Printer, Download, Mail } from 'lucide-react';
 import { AppLogo } from '@/components/app-logo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
