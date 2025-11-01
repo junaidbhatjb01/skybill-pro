@@ -57,120 +57,37 @@ service cloud.firestore {
       allow update: if isSignedIn() && isExistingOwner(agencyId);
       allow delete: if isSignedIn() && isExistingOwner(agencyId);
     }
-
-    /**
-     * @description Manages access to staff accounts within an agency.
-     * @path /agencies/{agencyId}/staff_accounts/{staffAccountId}
-     * @allow create: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to create new staff accounts within their agency.
-     * @allow get: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to read staff accounts within their agency.
-     * @allow list: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to list staff accounts within their agency.
-     * @allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to update staff accounts within their agency if the document exists.
-     * @allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to delete staff accounts within their agency if the document exists.
-     * @deny create: if !isAgencyStaff(agencyId); - Denies creation if the user is not agency staff.
-     * @deny get: if !isAgencyStaff(agencyId); - Denies read access if the user is not agency staff.
-     * @deny list: if !isAgencyStaff(agencyId); - Denies listing if the user is not agency staff.
-     * @deny update: if !isAgencyStaff(agencyId) || resource == null; - Denies update if the user is not agency staff or the document doesn't exist.
-     * @deny delete: if !isAgencyStaff(agencyId) || resource == null; - Denies delete if the user is not agency staff or the document doesn't exist.
-     * @principle Restricts staff account management to authorized agency staff.
-     */
+    
     match /agencies/{agencyId}/staff_accounts/{staffAccountId} {
-      allow get: if isSignedIn() && isAgencyStaff(agencyId);
-      allow list: if isSignedIn() && isAgencyStaff(agencyId);
-      allow create: if isSignedIn() && isAgencyStaff(agencyId);
-      allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
-      allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
     }
 
-    /**
-     * @description Manages access to customer profiles within an agency.
-     * @path /agencies/{agencyId}/customers/{customerId}
-     * @allow create: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to create customer profiles within their agency.
-     * @allow get: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to read customer profiles within their agency.
-     * @allow list: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to list customer profiles within their agency.
-     * @allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to update customer profiles within their agency if the document exists.
-     * @allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to delete customer profiles within their agency if the document exists.
-     * @deny create: if !isAgencyStaff(agencyId); - Denies creation if the user is not agency staff.
-     * @deny get: if !isAgencyStaff(agencyId); - Denies read access if the user is not agency staff.
-     * @deny list: if !isAgencyStaff(agencyId); - Denies listing if the user is not agency staff.
-     * @deny update: if !isAgencyStaff(agencyId) || resource == null; - Denies update if the user is not agency staff or the document doesn't exist.
-     * @deny delete: if !isAgencyStaff(agencyId) || resource == null; - Denies delete if the user is not agency staff or the document doesn't exist.
-     * @principle Restricts customer profile management to authorized agency staff.
-     */
     match /agencies/{agencyId}/customers/{customerId} {
-      allow get: if isSignedIn() && isAgencyStaff(agencyId);
-      allow list: if isSignedIn() && isAgencyStaff(agencyId);
-      allow create: if isSignedIn() && isAgencyStaff(agencyId);
-      allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
-      allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
     }
-
-    /**
-     * @description Manages access to invoices within an agency.
-     * @path /agencies/{agencyId}/invoices/{invoiceId}
-     * @allow create: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to create invoices within their agency.
-     * @allow get: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to read invoices within their agency.
-     * @allow list: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to list invoices within their agency.
-     * @allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to update invoices within their agency if the document exists.
-     * @allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to delete invoices within their agency if the document exists.
-     * @deny create: if !isAgencyStaff(agencyId); - Denies creation if the user is not agency staff.
-     * @deny get: if !isAgencyStaff(agencyId); - Denies read access if the user is not agency staff.
-     * @deny list: if !isAgencyStaff(agencyId); - Denies listing if the user is not agency staff.
-     * @deny update: if !isAgencyStaff(agencyId) || resource == null; - Denies update if the user is not agency staff or the document doesn't exist.
-     * @deny delete: if !isAgencyStaff(agencyId) || resource == null; - Denies delete if the user is not agency staff or the document doesn't exist.
-     * @principle Restricts invoice management to authorized agency staff.
-     */
+    
     match /agencies/{agencyId}/invoices/{invoiceId} {
-      allow get: if isSignedIn() && isAgencyStaff(agencyId);
-      allow list: if isSignedIn() && isAgencyStaff(agencyId);
-      allow create: if isSignedIn() && isAgencyStaff(agencyId);
-      allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
-      allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
     }
 
-    /**
-     * @description Manages access to air tickets within an agency.
-     * @path /agencies/{agencyId}/air_tickets/{airTicketId}
-     * @allow create: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to create air tickets within their agency.
-     * @allow get: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to read air tickets within their agency.
-     * @allow list: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to list air tickets within their agency.
-     * @allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to update air tickets within their agency if the document exists.
-     * @allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to delete air tickets within their agency if the document exists.
-     * @deny create: if !isAgencyStaff(agencyId); - Denies creation if the user is not agency staff.
-     * @deny get: if !isAgencyStaff(agencyId); - Denies read access if the user is not agency staff.
-     * @deny list: if !isAgencyStaff(agencyId); - Denies listing if the user is not agency staff.
-     * @deny update: if !isAgencyStaff(agencyId) || resource == null; - Denies update if the user is not agency staff or the document doesn't exist.
-     * @deny delete: if !isAgencyStaff(agencyId) || resource == null; - Denies delete if the user is not agency staff or the document doesn't exist.
-     * @principle Restricts air ticket management to authorized agency staff.
-     */
     match /agencies/{agencyId}/air_tickets/{airTicketId} {
-      allow get: if isSignedIn() && isAgencyStaff(agencyId);
-      allow list: if isSignedIn() && isAgencyStaff(agencyId);
-      allow create: if isSignedIn() && isAgencyStaff(agencyId);
-      allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
-      allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
     }
 
-    /**
-     * @description Manages access to reports within an agency.
-     * @path /agencies/{agencyId}/reports/{reportId}
-     * @allow create: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to create reports within their agency.
-     * @allow get: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to read reports within their agency.
-     * @allow list: if isSignedIn() && isAgencyStaff(agencyId); - Allows agency staff to list reports within their agency.
-     * @allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to update reports within their agency if the document exists.
-     * @allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null; - Allows agency staff to delete reports within their agency if the document exists.
-     * @deny create: if !isAgencyStaff(agencyId); - Denies creation if the user is not agency staff.
-     * @deny get: if !isAgencyStaff(agencyId); - Denies read access if the user is not agency staff.
-     * @deny list: if !isAgencyStaff(agencyId); - Denies listing if the user is not agency staff.
-     * @deny update: if !isAgencyStaff(agencyId) || resource == null; - Denies update if the user is not agency staff or the document doesn't exist.
-     * @deny delete: if !isAgencyStaff(agencyId) || resource == null; - Denies delete if the user is not agency staff or the document doesn't exist.
-     * @principle Restricts report management to authorized agency staff.
-     */
     match /agencies/{agencyId}/reports/{reportId} {
-      allow get: if isSignedIn() && isAgencyStaff(agencyId);
-      allow list: if isSignedIn() && isAgencyStaff(agencyId);
-      allow create: if isSignedIn() && isAgencyStaff(agencyId);
-      allow update: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
-      allow delete: if isSignedIn() && isAgencyStaff(agencyId) && resource != null;
+      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
+    }
+    
+    match /agencies/{agencyId}/bookings/{bookingId} {
+       allow read, write: if isSignedIn() && request.auth.uid == agencyId;
+    }
+
+    match /agencies/{agencyId}/expenses/{expenseId} {
+      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
+    }
+
+    match /agencies/{agencyId}/goods/{goodId} {
+      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
     }
 
     // Helper functions
@@ -184,10 +101,6 @@ service cloud.firestore {
 
     function isExistingOwner(agencyId) {
       return isOwner(agencyId) && resource != null;
-    }
-
-    function isAgencyStaff(agencyId) {
-      return isSignedIn() && get(/databases/$(database)/documents/agencies/$(agencyId)/staff_accounts/$(request.auth.uid)).data.agencyId == agencyId;
     }
   }
 }
