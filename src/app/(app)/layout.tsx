@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -41,26 +42,24 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { useEffect, useMemo } from 'react';
-import { useToast } from '@/hooks/use-toast';
-import { doc } from 'firebase/firestore';
+import { useAuth, useUser } from '@/firebase';
+import { useEffect } from 'react';
 
-const allNavItems = [
-  { href: '/dashboard', icon: Home, label: 'Dashboard', adminOnly: false },
-  { href: '/book-flight', icon: Plane, label: 'Book a Flight', adminOnly: false },
-  { href: '/bookings', icon: Briefcase, label: 'Bookings', adminOnly: false },
-  { href: '/invoices', icon: FileText, label: 'Invoices', adminOnly: false },
-  { href: '/airfare', icon: Ticket, label: 'Airfare', adminOnly: false },
-  { href: '/goods', icon: Package, label: 'Goods', adminOnly: false },
-  { href: '/expenses', icon: Wallet, label: 'Expenses', adminOnly: false },
-  { href: '/customers', icon: Users, label: 'Customers', adminOnly: false },
-  { href: '/reports', icon: BarChart2, label: 'Reports', adminOnly: true },
+const navItems = [
+  { href: '/dashboard', icon: Home, label: 'Dashboard' },
+  { href: '/book-flight', icon: Plane, label: 'Book a Flight' },
+  { href: '/bookings', icon: Briefcase, label: 'Bookings' },
+  { href: '/invoices', icon: FileText, label: 'Invoices' },
+  { href: '/airfare', icon: Ticket, label: 'Airfare' },
+  { href: '/goods', icon: Package, label: 'Goods' },
+  { href: '/expenses', icon: Wallet, label: 'Expenses' },
+  { href: '/customers', icon: Users, label: 'Customers' },
+  { href: '/reports', icon: BarChart2, label: 'Reports' },
 ];
 
-const allBottomNavItems = [
-  { href: '/settings', icon: Settings, label: 'Settings', adminOnly: true },
-  { href: '/help', icon: LifeBuoy, label: 'Help & Support', adminOnly: false },
+const bottomNavItems = [
+  { href: '/settings', icon: Settings, label: 'Settings' },
+  { href: '/help', icon: LifeBuoy, label: 'Help & Support' },
 ];
 
 function NavItem({ href, icon: Icon, label }: { href: string; icon: React.ElementType; label: string }) {
@@ -81,103 +80,26 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
-  const { user: authUser, isUserLoading: isAuthLoading } = useUser();
+  const { user: authUser, isUserLoading } = useUser();
   const auth = useAuth();
-  const { toast } = useToast();
-  const firestore = useFirestore();
-
-  const userRoleQuery = useMemoFirebase(() => {
-    if (!authUser) return null;
-    // The agencyId is the user's UID at the top level.
-    // The staff document ID is also the user's UID.
-    return doc(firestore, `agencies/${authUser.uid}/staff_accounts/${authUser.uid}`);
-  }, [firestore, authUser]);
-
-  const { data: userWithRole, isLoading: isRoleLoading } = useDoc(userRoleQuery);
-
-  const isLoading = isAuthLoading || (authUser && isRoleLoading);
 
   useEffect(() => {
-    // Wait until loading is complete before running any checks
-    if (isLoading) return;
-    
-    // If not loading and there is no user, redirect to login
-    if (!authUser) {
+    if (!isUserLoading && !authUser) {
       router.push('/login');
-      return;
     }
-    
-    // If user is logged in but their role document doesn't exist (e.g., failed signup)
-    // or they somehow get past that, we do a basic role check.
-    if (authUser && !userWithRole) {
-      // Don't redirect immediately, could be a race condition.
-      // But if the path is an admin-only path, we can deny access.
-       const adminRoutes = [...allNavItems, ...allBottomNavItems]
-                .filter(item => item.adminOnly)
-                .map(item => item.href);
-
-      if (adminRoutes.some(route => pathname.startsWith(route))) {
-        toast({
-            variant: 'destructive',
-            title: 'Access Denied',
-            description: 'You do not have permission to view this page.',
-        });
-        router.push('/dashboard');
-      }
-      return;
-    }
-    
-    // If user and role are loaded, perform role-based access control
-    if (userWithRole) {
-        const isAdmin = userWithRole.role === 'admin';
-        if (!isAdmin) {
-            const adminRoutes = [...allNavItems, ...allBottomNavItems]
-                .filter(item => item.adminOnly)
-                .map(item => item.href);
-
-            if (adminRoutes.some(route => pathname.startsWith(route))) {
-                toast({
-                    variant: 'destructive',
-                    title: 'Access Denied',
-                    description: 'You do not have permission to view this page.',
-                });
-                router.push('/dashboard');
-            }
-        }
-    }
-  }, [authUser, userWithRole, isLoading, router, pathname, toast]);
-
-  const navItems = useMemo(() => {
-    if (userWithRole?.role === 'admin') {
-      return allNavItems;
-    }
-    return allNavItems.filter(item => !item.adminOnly);
-  }, [userWithRole]);
-
-  const bottomNavItems = useMemo(() => {
-    if (userWithRole?.role === 'admin') {
-      return allBottomNavItems;
-    }
-    return allBottomNavItems.filter(item => !item.adminOnly);
-  }, [userWithRole]);
+  }, [authUser, isUserLoading, router]);
 
   const handleLogout = () => {
     auth.signOut();
     router.push('/login');
   }
 
-  if (isLoading) {
+  if (isUserLoading || !authUser) {
     return (
         <div className="flex h-screen items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin" />
         </div>
     );
-  }
-  
-  if (!authUser) {
-      // This is a fallback, useEffect should have already redirected.
-      return null;
   }
 
   return (
@@ -224,14 +146,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  {userWithRole?.role === 'admin' && (
-                    <DropdownMenuItem asChild>
-                      <Link href="/settings">
-                        <Settings className="mr-2 h-4 w-4" />
-                        <span>Settings</span>
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings">
+                      <Settings className="mr-2 h-4 w-4" />
+                      <span>Settings</span>
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/help">
                       <LifeBuoy className="mr-2 h-4 w-4" />
