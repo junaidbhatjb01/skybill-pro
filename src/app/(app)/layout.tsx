@@ -41,7 +41,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { doc } from 'firebase/firestore';
@@ -82,25 +82,54 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user: authUser, isUserLoading: isAuthLoading, auth } = useAuth();
+  const { user: authUser, isUserLoading: isAuthLoading } = useUser();
+  const auth = useAuth();
   const { toast } = useToast();
   const firestore = useFirestore();
 
   const userRoleQuery = useMemoFirebase(() => {
     if (!authUser) return null;
+    // The agencyId is the user's UID at the top level.
+    // The staff document ID is also the user's UID.
     return doc(firestore, `agencies/${authUser.uid}/staff_accounts/${authUser.uid}`);
   }, [firestore, authUser]);
 
   const { data: userWithRole, isLoading: isRoleLoading } = useDoc(userRoleQuery);
 
-  const isLoading = isAuthLoading || isRoleLoading;
+  const isLoading = isAuthLoading || (authUser && isRoleLoading);
 
   useEffect(() => {
-    if (!isLoading && !authUser) {
+    // Wait until loading is complete before running any checks
+    if (isLoading) return;
+    
+    // If not loading and there is no user, redirect to login
+    if (!authUser) {
       router.push('/login');
+      return;
     }
+    
+    // If user is logged in but their role document doesn't exist (e.g., failed signup)
+    // or they somehow get past that, we do a basic role check.
+    if (authUser && !userWithRole) {
+      // Don't redirect immediately, could be a race condition.
+      // But if the path is an admin-only path, we can deny access.
+       const adminRoutes = [...allNavItems, ...allBottomNavItems]
+                .filter(item => item.adminOnly)
+                .map(item => item.href);
 
-    if (!isLoading && authUser && userWithRole) {
+      if (adminRoutes.some(route => pathname.startsWith(route))) {
+        toast({
+            variant: 'destructive',
+            title: 'Access Denied',
+            description: 'You do not have permission to view this page.',
+        });
+        router.push('/dashboard');
+      }
+      return;
+    }
+    
+    // If user and role are loaded, perform role-based access control
+    if (userWithRole) {
         const isAdmin = userWithRole.role === 'admin';
         if (!isAdmin) {
             const adminRoutes = [...allNavItems, ...allBottomNavItems]
@@ -138,12 +167,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     router.push('/login');
   }
 
-  if (isLoading || !authUser) {
+  if (isLoading) {
     return (
         <div className="flex h-screen items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin" />
         </div>
     );
+  }
+  
+  if (!authUser) {
+      // This is a fallback, useEffect should have already redirected.
+      return null;
   }
 
   return (
