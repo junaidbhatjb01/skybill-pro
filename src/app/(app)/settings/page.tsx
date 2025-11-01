@@ -5,9 +5,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload, MoreVertical, UserPlus } from 'lucide-react';
 import React, { useState } from 'react';
-import { useAuth, useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, doc, setDoc, getDocs, query, where } from 'firebase/firestore';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 import { agencySettingsSchema, type AgencySettingsFormValues, staffSchema, type StaffFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
@@ -45,18 +42,14 @@ type UserData = {
     name: string;
     email: string;
     role: 'admin' | 'staff';
-    agencyId: string;
 };
 
 export default function SettingsPage() {
   const { toast } = useToast();
   const { settings, setSettings, backupData, restoreData } = useSettings();
-  const { user: adminUser } = useUser();
-  const auth = useAuth();
-  const firestore = useFirestore();
 
   const [staff, setStaff] = useState<UserData[]>([]);
-  const [isStaffLoading, setIsStaffLoading] = useState(true);
+  const [isStaffLoading, setIsStaffLoading] = useState(false);
   const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
 
   const restoreInputRef = React.useRef<HTMLInputElement>(null);
@@ -76,50 +69,11 @@ export default function SettingsPage() {
     },
   });
 
-  const fetchStaff = React.useCallback(async () => {
-    if (!adminUser?.uid || !firestore) return;
-    setIsStaffLoading(true);
-    try {
-      const usersRef = collection(firestore, 'users');
-      // Query for users that belong to the current admin's agency
-      const q = query(usersRef, where('agencyId', '==', adminUser.uid));
-      const querySnapshot = await getDocs(q);
-      const staffList: UserData[] = [];
-      querySnapshot.forEach((doc) => {
-        // Exclude the admin from the staff list
-        if (doc.id !== adminUser.uid) {
-          staffList.push({ id: doc.id, ...doc.data() } as UserData);
-        }
-      });
-      setStaff(staffList);
-    } catch (error: any) {
-      if (error.code === 'permission-denied') {
-        const permissionError = new FirestorePermissionError({
-          path: 'users',
-          operation: 'list',
-        });
-        errorEmitter.emit('permission-error', permissionError);
-      } else {
-        console.error("Error fetching staff: ", error);
-        toast({
-          variant: "destructive",
-          title: "Error fetching staff",
-          description: "Could not load staff members.",
-        });
-      }
-    } finally {
-      setIsStaffLoading(false);
-    }
-  }, [adminUser, firestore, toast]);
 
   React.useEffect(() => {
     settingsForm.reset(settings);
   }, [settings, settingsForm]);
   
-  React.useEffect(() => {
-    fetchStaff();
-  }, [fetchStaff]);
-
 
   const onSettingsSubmit = (values: AgencySettingsFormValues) => {
     setSettings(values);
@@ -130,64 +84,23 @@ export default function SettingsPage() {
   };
 
   const onStaffSubmit = async (values: StaffFormValues) => {
-    if (!adminUser || !firestore) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Admin user not authenticated.' });
-      return;
-    }
-
-    try {
-      // Step 1: Create the user in Firebase Authentication.
-      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      const newStaffUser = userCredential.user;
-
-      // Step 2: Create the user document in Firestore with role and agencyId.
-      const newUserDoc = {
-        id: newStaffUser.uid,
+    
+    const newStaffMember: UserData = {
+        id: crypto.randomUUID(),
         name: values.name,
         email: values.email,
-        role: values.role,
-        agencyId: adminUser.uid, // Associate staff with the admin's agency
-      };
-      await setDoc(doc(firestore, "users", newStaffUser.uid), newUserDoc);
+        role: values.role
+    };
+
+    setStaff(prev => [...prev, newStaffMember]);
       
-      // Manually trigger a refetch of staff to update the UI
-      await fetchStaff();
-      
-      toast({
-          title: "Staff Added",
-          description: `${values.name} has been added as ${values.role}.`,
-      });
+    toast({
+        title: "Staff Added",
+        description: `${values.name} has been added as ${values.role}.`,
+    });
 
-      setIsAddStaffDialogOpen(false);
-      staffForm.reset();
-
-    } catch (error: any) {
-        let description = "An unexpected error occurred.";
-        if (error.code === 'auth/email-already-in-use') {
-            description = "This email address is already registered. Please use a different email.";
-        } else if (error.code === 'permission-denied') {
-            const permissionError = new FirestorePermissionError({
-              path: `users/${newStaffUser.uid}`, // Approximate path
-              operation: 'create',
-              requestResourceData: {
-                  email: values.email,
-                  role: values.role,
-                  agencyId: adminUser.uid
-              }
-            });
-            errorEmitter.emit('permission-error', permissionError);
-            return; // Stop execution
-        }
-        else {
-            description = error.message;
-        }
-
-        toast({
-            variant: "destructive",
-            title: "Failed to add staff",
-            description: description
-        });
-    }
+    setIsAddStaffDialogOpen(false);
+    staffForm.reset();
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, fieldName: 'logo' | 'qrCodeImage') => {
@@ -623,5 +536,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    

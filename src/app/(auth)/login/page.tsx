@@ -5,8 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
 
 import { AppLogo } from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
@@ -25,7 +23,6 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
-  const auth = useAuth();
   const { toast } = useToast();
 
   const form = useForm<LoginFormValues>({
@@ -37,20 +34,21 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (values: LoginFormValues) => {
-    try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+    // Mock login logic
+    form.clearErrors();
+    if (values.email === 'admin@example.com' && values.password === 'password') {
       toast({
         title: 'Login Successful',
         description: 'Welcome back!',
       });
       router.push('/dashboard');
-    } catch (error: any) {
-      console.error('Login failed:', error);
+    } else {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: error.message || 'An unexpected error occurred. Please try again.',
+        description: 'Invalid email or password. Use admin@example.com and password.',
       });
+      form.setError('root', { message: 'Invalid credentials' });
     }
   };
 

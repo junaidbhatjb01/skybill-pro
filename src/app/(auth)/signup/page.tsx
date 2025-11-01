@@ -5,10 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useAuth } from '@/firebase';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
 
 import { AppLogo } from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
@@ -17,6 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { useSettings } from '@/context/SettingsContext';
 
 const signupSchema = z.object({
   agencyName: z.string().min(1, { message: 'Agency name is required.' }),
@@ -28,9 +25,8 @@ type SignupFormValues = z.infer<typeof signupSchema>;
 
 export default function SignupPage() {
   const router = useRouter();
-  const auth = useAuth();
-  const firestore = useFirestore();
   const { toast } = useToast();
+  const { setSettings } = useSettings();
 
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
@@ -42,44 +38,16 @@ export default function SignupPage() {
   });
 
   const onSubmit = async (values: SignupFormValues) => {
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      const user = userCredential.user;
+    // Mock signup logic
+    toast({
+      title: 'Account Created',
+      description: 'Your agency has been registered successfully.',
+    });
+    
+    // Update settings with new company name
+    setSettings(prev => ({ ...prev, companyName: values.agencyName }));
 
-      await updateProfile(user, { displayName: values.agencyName });
-
-      // Create the agency document
-      const agencyData = {
-        id: user.uid,
-        name: values.agencyName,
-        email: values.email,
-      };
-      await setDoc(doc(firestore, 'agencies', user.uid), agencyData);
-
-      // Create the admin user document in the 'users' collection
-      const userData = {
-        id: user.uid,
-        name: values.agencyName,
-        email: values.email,
-        role: 'admin', // Assign the admin role
-        agencyId: user.uid, // The admin's agencyId is their own UID
-        isAdmin: true, // Add isAdmin flag for security rules
-      };
-      await setDoc(doc(firestore, 'users', user.uid), userData);
-
-      toast({
-        title: 'Account Created',
-        description: 'Your agency has been registered successfully.',
-      });
-      router.push('/dashboard');
-    } catch (error: any) {
-      console.error('Signup failed:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Signup Failed',
-        description: error.message || 'An unexpected error occurred. Please try again.',
-      });
-    }
+    router.push('/dashboard');
   };
 
   return (

@@ -3,7 +3,6 @@
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { CustomerFormValues } from '@/lib/schemas';
-import { useUser } from '@/firebase';
 
 const CUSTOMERS_STORAGE_KEY = 'skybill_customers';
 
@@ -25,7 +24,6 @@ const CustomerContext = createContext<CustomerContextType | undefined>(undefined
 export const CustomerProvider = ({ children }: { children: ReactNode }) => {
   const [customers, setCustomers] = useState<StoredCustomer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const { user } = useUser();
 
   useEffect(() => {
     try {
@@ -52,15 +50,11 @@ export const CustomerProvider = ({ children }: { children: ReactNode }) => {
 
 
   const addCustomer = (customer: CustomerFormValues) => {
-    if (!user) {
-      console.error("No user logged in to create a customer.");
-      return;
-    }
     const newCustomer: StoredCustomer = {
       ...customer,
       id: crypto.randomUUID(),
       agencyId: 'local-user', // This should be replaced with the actual agencyId from the user's profile
-      creatorId: user.uid, // Set the creator's ID
+      creatorId: 'local-user', // Set the creator's ID
       createdAt: new Date().toISOString(),
     };
     setCustomers(prev => [...prev, newCustomer]);
@@ -80,5 +74,3 @@ export const useCustomers = () => {
   }
   return context;
 };
-
-    

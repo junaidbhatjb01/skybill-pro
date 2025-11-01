@@ -46,8 +46,7 @@ import { CustomerProvider } from '@/context/CustomerContext';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { InventoryProvider } from '@/context/InventoryContext';
 import { BookingProvider } from '@/context/BookingContext';
-import { FirebaseClientProvider, useUser, useAuth } from '@/firebase';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 const navItems = [
   { href: '/dashboard', icon: Home, label: 'Dashboard' },
@@ -82,26 +81,18 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
 }
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
-  const { user, isUserLoading } = useUser();
-  const auth = useAuth();
   const router = useRouter();
-
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isUserLoading, router]);
-
-  if (isUserLoading || !user) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </div>
-    );
-  }
   
+  // Mock user for layout purposes
+  const user = {
+    displayName: 'Agency Admin',
+    email: 'admin@example.com',
+    photoURL: 'https://picsum.photos/seed/1/100/100',
+  };
+
   const handleLogout = () => {
-    auth.signOut();
+    // In a real app, this would clear the session/token
+    router.push('/login');
   }
 
   return (
@@ -196,8 +187,6 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <FirebaseClientProvider>
-      <AppLayoutContent>{children}</AppLayoutContent>
-    </FirebaseClientProvider>
+    <AppLayoutContent>{children}</AppLayoutContent>
   )
 }
