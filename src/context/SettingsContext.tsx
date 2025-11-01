@@ -38,6 +38,7 @@ const LOCAL_STORAGE_KEYS = [
   'skybill_invoices',
   'skybill_bookings',
   'skybill_users',
+  'skybill_expenses',
 ];
 
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {
@@ -73,7 +74,12 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     LOCAL_STORAGE_KEYS.forEach(key => {
       const data = window.localStorage.getItem(key);
       if (data) {
-        backup[key] = JSON.parse(data);
+        try {
+            backup[key] = JSON.parse(data);
+        } catch (e) {
+            console.error(`Could not parse JSON for key: ${key}`, e);
+            backup[key] = data;
+        }
       }
     });
 
@@ -137,22 +143,20 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
 export const useSettings = () => {
   const context = useContext(SettingsContext);
   if (context === undefined) {
-    return { 
-      settings: defaultSettings, 
-      setSettings: () => {},
-      backupData: () => {},
-      restoreData: () => Promise.reject('Not in provider'),
-    };
+    throw new Error('useSettings must be used within a SettingsProvider');
   }
   return context;
 };
+
 
 // Client-side component to apply the theme
 function ThemeInjector() {
   const { settings } = useSettings();
   useEffect(() => {
     const root = document.documentElement;
-    root.className = '';
+    // Remove any existing theme classes
+    root.classList.remove('theme-forest', 'theme-ocean', 'theme-sunset', 'theme-midnight');
+    // Add the new theme class
     root.classList.add(`theme-${settings.theme}`);
   }, [settings.theme]);
 
