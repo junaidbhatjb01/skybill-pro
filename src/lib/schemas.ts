@@ -98,7 +98,7 @@ export type AgencySettingsFormValues = z.infer<typeof agencySettingsSchema>;
 export const inventoryItemSchema = z.object({
   name: z.string().min(1, 'Item name is required.'),
   description: z.string().optional(),
-  quantity: zcoerce.number().int().min(0, 'Quantity must be a non-negative integer.'),
+  quantity: z.coerce.number().int().min(0, 'Quantity must be a non-negative integer.'),
   costPrice: z.coerce.number().min(0, 'Cost price must be non-negative.'),
   sellingPrice: z.coerce.number().min(0, 'Selling price must be non-negative.'),
 });
