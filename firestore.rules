@@ -36,7 +36,7 @@ service cloud.firestore {
     function isResourceCreator(resource) {
       return request.auth.uid == resource.data.creatorId;
     }
-
+    
     // --- User Profiles ---
     match /users/{userId} {
       // READ:
@@ -50,11 +50,12 @@ service cloud.firestore {
       allow create: if isUserAdminOfAgency(request.resource.data.agencyId);
       allow update: if request.auth.uid == userId || isUserAdminOfAgency(resource.data.agencyId);
       allow delete: if isUserAdminOfAgency(get(/databases/$(database)/documents/users/$(userId)).data.agencyId);
-        
-      // LIST: An admin can list users if they are querying by their own agencyId.
-      // This rule is validated against the query itself.
-      allow list: if request.auth.uid == request.query.where.agencyId &&
-                   get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+    }
+    
+    // --- Rule for listing users ---
+    // An authenticated user can list users if they are querying for users within their own agency.
+    match /users/{document=**} {
+      allow list: if request.query.where.agencyId == request.auth.uid;
     }
     
     // --- Agency Data ---
