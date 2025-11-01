@@ -1,95 +1,41 @@
-/**
- * @fileoverview Firestore Security Rules for SkyBill Pro.
- *
- * Core Philosophy:
- * This ruleset enforces a strict agency-based ownership model. Each agency controls access to its
- * associated data (staff accounts, customers, invoices, air tickets, and reports). Access is
- * granted to authenticated users (agency staff) for data within their agency.
- *
- * Data Structure:
- * The data is organized hierarchically under the /agencies/{agencyId} path.
- * - /agencies/{agencyId}: Agency profiles.
- * - /agencies/{agencyId}/staff_accounts/{staffAccountId}: Staff accounts for the agency.
- * - /agencies/{agencyId}/customers/{customerId}: Customers of the agency.
- * - /agencies/{agencyId}/invoices/{invoiceId}: Invoices for the agency's customers.
- * - /agencies/{agencyId}/air_tickets/{airTicketId}: Air tickets booked by the agency for customers.
- * - /agencies/{agencyId}/reports/{reportId}: Profit/loss reports for the agency.
- *
- * Key Security Decisions:
- * - Only authenticated users (staff) can access data.
- * - Data access is restricted to the agency the staff member belongs to.
- * - Listing of all agencies is disallowed to prevent information leakage.
- * - The `agencyId` is denormalized into each document within the agency's subcollections to
- *   enable efficient security rules without additional reads.
- */
+
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Prevents listing all agencies.
-     * @path /agencies
-     * @allow None - Listing all agencies is not permitted.
-     * @deny list: if true;
-     * @principle Prevents unauthorized listing of agencies.
-     */
-    match /agencies {
-      allow list: if false;
-    }
-
-    /**
-     * @description Manages access to agency profiles.
-     * @path /agencies/{agencyId}
-     * @allow create: if isSignedIn() && request.resource.data.id == request.auth.uid; - Allows a user to create their own agency profile if the agencyId matches their UID.
-     * @allow get: if isSignedIn() && isOwner(agencyId); - Allows the owner to read their agency profile.
-     * @allow update: if isSignedIn() && isOwner(agencyId); - Allows the owner to update their agency profile.
-     * @allow delete: if isSignedIn() && isOwner(agencyId); - Allows the owner to delete their agency profile.
-     * @principle Enforces agency ownership and prevents unauthorized access.
-     */
+    // Agencies can be created by any signed-in user, as long as the
+    // document ID matches their user ID.
+    // They can only be read, updated, or deleted by their owner.
     match /agencies/{agencyId} {
-      allow get, update, delete: if isSignedIn() && isOwner(agencyId);
-      allow create: if isSignedIn() && request.resource.data.id == request.auth.uid;
-    }
-    
-    match /agencies/{agencyId}/staff_accounts/{staffAccountId} {
-      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
-    }
-
-    match /agencies/{agencyId}/customers/{customerId} {
-      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
-    }
-    
-    match /agencies/{agencyId}/invoices/{invoiceId} {
-      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
-    }
-
-    match /agencies/{agencyId}/air_tickets/{airTicketId} {
-      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
-    }
-
-    match /agencies/{agencyId}/reports/{reportId} {
-      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
-    }
-    
-    match /agencies/{agencyId}/bookings/{bookingId} {
-       allow read, write: if isSignedIn() && request.auth.uid == agencyId;
-    }
-
-    match /agencies/{agencyId}/expenses/{expenseId} {
-      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
-    }
-
-    match /agencies/{agencyId}/goods/{goodId} {
-      allow read, write: if isSignedIn() && request.auth.uid == agencyId;
-    }
-
-    // Helper functions
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(agencyId) {
-      return request.auth.uid == agencyId;
+      allow get, update, delete: if request.auth != null && request.auth.uid == agencyId;
+      allow create: if request.auth != null && request.resource.data.id == request.auth.uid;
+      
+      // Agency owners can read and write to all their subcollections.
+      match /staff_accounts/{staffAccountId} {
+        allow read, write: if request.auth != null && request.auth.uid == agencyId;
+      }
+      match /customers/{customerId} {
+        allow read, write: if request.auth != null && request.auth.uid == agencyId;
+      }
+      match /invoices/{invoiceId} {
+        allow read, write: if request.auth != null && request.auth.uid == agencyId;
+      }
+      match /air_tickets/{airTicketId} {
+        allow read, write: if request.auth != null && request.auth.uid == agencyId;
+      }
+      match /reports/{reportId} {
+        allow read, write: if request.auth != null && request.auth.uid == agencyId;
+      }
+      match /bookings/{bookingId} {
+        allow read, write: if request.auth != null && request.auth.uid == agencyId;
+      }
+      match /expenses/{expenseId} {
+        allow read, write: if request.auth != null && request.auth.uid == agencyId;
+      }
+      match /goods/{goodId} {
+        allow read, write: if request.auth != null && request.auth.uid == agencyId;
+      }
     }
   }
 }
