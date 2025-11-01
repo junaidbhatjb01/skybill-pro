@@ -14,6 +14,9 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
+import { useUsers } from '@/context/UserContext';
+import type { StaffFormValues } from '@/lib/schemas';
+
 
 const signupSchema = z.object({
   agencyName: z.string().min(1, { message: 'Agency name is required.' }),
@@ -27,6 +30,7 @@ export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { setSettings } = useSettings();
+  const { addUser, login } = useUsers();
 
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
@@ -38,16 +42,37 @@ export default function SignupPage() {
   });
 
   const onSubmit = async (values: SignupFormValues) => {
-    // Mock signup logic
-    toast({
-      title: 'Account Created',
-      description: 'Your agency has been registered successfully.',
-    });
-    
-    // Update settings with new company name
-    setSettings(prev => ({ ...prev, companyName: values.agencyName }));
+    // 1. Create the new user as an admin
+    const newAdminData: StaffFormValues = {
+      name: values.agencyName, // Use agency name as the user's name
+      email: values.email,
+      password: values.password,
+      role: 'admin',
+    };
+    addUser(newAdminData);
 
-    router.push('/dashboard');
+    // 2. Log the new user in
+    const loggedInUser = login(values.email, values.password);
+
+    if (loggedInUser) {
+      // 3. Update settings with new company name
+      setSettings(prev => ({ ...prev, companyName: values.agencyName, companyEmail: values.email }));
+
+      toast({
+        title: 'Account Created',
+        description: 'Your agency has been registered successfully. Welcome!',
+      });
+      
+      router.push('/dashboard');
+    } else {
+      // This should theoretically not happen if addUser is synchronous and updates state correctly
+      toast({
+        variant: 'destructive',
+        title: 'Signup Failed',
+        description: 'Something went wrong during login after signup. Please try logging in manually.',
+      });
+      router.push('/login');
+    }
   };
 
   return (
