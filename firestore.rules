@@ -34,7 +34,6 @@ service cloud.firestore {
      * @principle Prevents unauthorized listing of agencies.
      */
     match /agencies {
-      allow get: if false;
       allow list: if false;
     }
 
@@ -42,20 +41,14 @@ service cloud.firestore {
      * @description Manages access to agency profiles.
      * @path /agencies/{agencyId}
      * @allow create: if isSignedIn() && request.resource.data.id == request.auth.uid; - Allows a user to create their own agency profile if the agencyId matches their UID.
-     * @allow get: if isSignedIn(); - Allows any signed-in user to read agency profiles.
-     * @allow update: if isSignedIn() && isOwner(agencyId) && resource != null; - Allows the owner to update their agency profile if the agencyId matches their UID and the document exists.
-     * @allow delete: if isSignedIn() && isOwner(agencyId) && resource != null; - Allows the owner to delete their agency profile if the agencyId matches their UID and the document exists.
-     * @deny create: if request.resource.data.id != request.auth.uid; - Denies creation if the agencyId doesn't match the user's UID.
-     * @deny update: if !isOwner(agencyId) || resource == null; - Denies update if not the owner or the document doesn't exist.
-     * @deny delete: if !isOwner(agencyId) || resource == null; - Denies delete if not the owner or the document doesn't exist.
+     * @allow get: if isSignedIn() && isOwner(agencyId); - Allows the owner to read their agency profile.
+     * @allow update: if isSignedIn() && isOwner(agencyId); - Allows the owner to update their agency profile.
+     * @allow delete: if isSignedIn() && isOwner(agencyId); - Allows the owner to delete their agency profile.
      * @principle Enforces agency ownership and prevents unauthorized access.
      */
     match /agencies/{agencyId} {
-      allow get: if isSignedIn();
-      allow list: if false;
-      allow create: if isSignedIn() && request.auth.uid == agencyId;
-      allow update: if isSignedIn() && isExistingOwner(agencyId);
-      allow delete: if isSignedIn() && isExistingOwner(agencyId);
+      allow get, update, delete: if isSignedIn() && isOwner(agencyId);
+      allow create: if isSignedIn() && request.resource.data.id == request.auth.uid;
     }
     
     match /agencies/{agencyId}/staff_accounts/{staffAccountId} {
@@ -97,10 +90,6 @@ service cloud.firestore {
 
     function isOwner(agencyId) {
       return request.auth.uid == agencyId;
-    }
-
-    function isExistingOwner(agencyId) {
-      return isOwner(agencyId) && resource != null;
     }
   }
 }
