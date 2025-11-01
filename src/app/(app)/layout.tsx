@@ -48,22 +48,23 @@ import { SettingsProvider } from '@/context/SettingsContext';
 import { InventoryProvider } from '@/context/InventoryContext';
 import { BookingProvider } from '@/context/BookingContext';
 import { UserProvider, useUsers } from '@/context/UserContext';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
-const navItems = [
-  { href: '/dashboard', icon: Home, label: 'Dashboard' },
-  { href: '/book-flight', icon: Plane, label: 'Book a Flight' },
-  { href: '/bookings', icon: Briefcase, label: 'Bookings' },
-  { href: '/invoices', icon: FileText, label: 'Invoices' },
-  { href: '/airfare', icon: Ticket, label: 'Airfare' },
-  { href: '/goods', icon: Package, label: 'Goods' },
-  { href: '/customers', icon: Users, label: 'Customers' },
-  { href: '/reports', icon: BarChart2, label: 'Reports' },
+const allNavItems = [
+  { href: '/dashboard', icon: Home, label: 'Dashboard', adminOnly: false },
+  { href: '/book-flight', icon: Plane, label: 'Book a Flight', adminOnly: false },
+  { href: '/bookings', icon: Briefcase, label: 'Bookings', adminOnly: false },
+  { href: '/invoices', icon: FileText, label: 'Invoices', adminOnly: false },
+  { href: '/airfare', icon: Ticket, label: 'Airfare', adminOnly: false },
+  { href: '/goods', icon: Package, label: 'Goods', adminOnly: false },
+  { href: '/customers', icon: Users, label: 'Customers', adminOnly: false },
+  { href: '/reports', icon: BarChart2, label: 'Reports', adminOnly: true },
 ];
 
-const bottomNavItems = [
-  { href: '/settings', icon: Settings, label: 'Settings' },
-  { href: '/help', icon: LifeBuoy, label: 'Help & Support' },
+const allBottomNavItems = [
+  { href: '/settings', icon: Settings, label: 'Settings', adminOnly: true },
+  { href: '/help', icon: LifeBuoy, label: 'Help & Support', adminOnly: false },
 ];
 
 function NavItem({ href, icon: Icon, label }: { href: string; icon: React.ElementType; label: string }) {
@@ -84,14 +85,44 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { currentUser, logout, isLoading } = useUsers();
+  const { toast } = useToast();
   
   useEffect(() => {
     if (!isLoading && !currentUser) {
       router.push('/login');
     }
-  }, [currentUser, isLoading, router]);
 
+    if (!isLoading && currentUser?.role === 'staff') {
+        const adminRoutes = [...allNavItems, ...allBottomNavItems]
+            .filter(item => item.adminOnly)
+            .map(item => item.href);
+
+        if (adminRoutes.some(route => pathname.startsWith(route))) {
+            toast({
+                variant: 'destructive',
+                title: 'Access Denied',
+                description: 'You do not have permission to view this page.',
+            });
+            router.push('/dashboard');
+        }
+    }
+  }, [currentUser, isLoading, router, pathname, toast]);
+
+  const navItems = useMemo(() => {
+    if (currentUser?.role === 'admin') {
+      return allNavItems;
+    }
+    return allNavItems.filter(item => !item.adminOnly);
+  }, [currentUser]);
+
+  const bottomNavItems = useMemo(() => {
+    if (currentUser?.role === 'admin') {
+      return allBottomNavItems;
+    }
+    return allBottomNavItems.filter(item => !item.adminOnly);
+  }, [currentUser]);
 
   const handleLogout = () => {
     logout();
@@ -163,12 +194,14 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                               </div>
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem asChild>
-                              <Link href="/settings">
-                                <Settings className="mr-2 h-4 w-4" />
-                                <span>Settings</span>
-                              </Link>
-                            </DropdownMenuItem>
+                             {currentUser.role === 'admin' && (
+                              <DropdownMenuItem asChild>
+                                <Link href="/settings">
+                                  <Settings className="mr-2 h-4 w-4" />
+                                  <span>Settings</span>
+                                </Link>
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem asChild>
                               <Link href="/help">
                                 <LifeBuoy className="mr-2 h-4 w-4" />
@@ -210,3 +243,5 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </UserProvider>
   )
 }
+
+    
