@@ -63,6 +63,7 @@ export default function SignupPage() {
         email: values.email,
         role: 'admin', // Assign the admin role
         agencyId: user.uid, // The admin's agencyId is their own UID
+        isAdmin: true, // Add isAdmin flag for security rules
       };
       await setDoc(doc(firestore, 'users', user.uid), userData);
 
