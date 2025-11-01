@@ -4,6 +4,9 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { AgencySettingsFormValues } from '@/lib/schemas';
 
+export type ThemeName = 'forest' | 'ocean' | 'sunset' | 'midnight';
+export type TemplateName = 'modern' | 'classic' | 'creative';
+
 interface SettingsContextType {
   settings: AgencySettingsFormValues;
   setSettings: React.Dispatch<React.SetStateAction<AgencySettingsFormValues>>;
@@ -21,6 +24,8 @@ const defaultSettings: AgencySettingsFormValues = {
   accountNumber: '',
   ifscCode: '',
   qrCodeImage: '',
+  theme: 'forest',
+  template: 'modern',
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -42,7 +47,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     try {
       const item = window.localStorage.getItem('agencySettings');
-      setSettings(item ? JSON.parse(item) : defaultSettings);
+      setSettings(item ? { ...defaultSettings, ...JSON.parse(item) } : defaultSettings);
     } catch (error) {
       console.error(error);
       setSettings(defaultSettings);
@@ -55,6 +60,9 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     if (isInitialized) {
         try {
             window.localStorage.setItem('agencySettings', JSON.stringify(settings));
+            // Apply theme to body
+            document.body.className = '';
+            document.body.classList.add(`theme-${settings.theme}`);
         } catch (error) {
             console.error(error);
         }

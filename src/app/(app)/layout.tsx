@@ -148,7 +148,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 
 
   return (
-    <SettingsProvider>
+    
       <CustomerProvider>
         <InventoryProvider>
           <SeriesProvider>
@@ -236,7 +236,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
           </SeriesProvider>
         </InventoryProvider>
       </CustomerProvider>
-    </SettingsProvider>
+    
   );
 }
 
@@ -244,7 +244,9 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <UserProvider>
+      <SettingsProvider>
         <AppLayoutContent>{children}</AppLayoutContent>
+      </SettingsProvider>
     </UserProvider>
   )
 }

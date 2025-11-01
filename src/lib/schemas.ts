@@ -91,6 +91,8 @@ export const agencySettingsSchema = z.object({
   accountNumber: z.string().optional(),
   ifscCode: z.string().optional(),
   qrCodeImage: z.string().optional(),
+  theme: z.enum(['forest', 'ocean', 'sunset', 'midnight']).default('forest').optional(),
+  template: z.enum(['modern', 'classic', 'creative']).default('modern').optional(),
 });
 
 export type AgencySettingsFormValues = z.infer<typeof agencySettingsSchema>;

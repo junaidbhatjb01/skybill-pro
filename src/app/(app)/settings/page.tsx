@@ -3,12 +3,12 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload, MoreVertical, UserPlus, Trash2 } from 'lucide-react';
+import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload, MoreVertical, UserPlus, Trash2, Check, Palette } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 
 import { agencySettingsSchema, type AgencySettingsFormValues, staffSchema, type StaffFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
-import { useSettings } from '@/context/SettingsContext';
+import { useSettings, type ThemeName, type TemplateName } from '@/context/SettingsContext';
 import { useUsers, type StoredUser } from '@/context/UserContext';
 
 
@@ -49,6 +49,21 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { cn } from '@/lib/utils';
+
+const themes: { name: ThemeName, label: string, colors: [string, string, string] }[] = [
+    { name: 'forest', label: 'Forest', colors: ['bg-[#E8E6DB]', 'bg-[#4A674A]', 'bg-[#E1B000]'] },
+    { name: 'ocean', label: 'Ocean', colors: ['bg-[#F0F8FF]', 'bg-[#007BFF]', 'bg-[#66B2FF]'] },
+    { name: 'sunset', label: 'Sunset', colors: ['bg-[#26211d]', 'bg-[#FF6B00]', 'bg-[#FFD700]'] },
+    { name: 'midnight', label: 'Midnight', colors: ['bg-[#0B1526]', 'bg-[#FFFFFF]', 'bg-[#3A4A63]'] },
+];
+
+const templates: { name: TemplateName, label: string, description: string }[] = [
+    { name: 'modern', label: 'Modern', description: 'Clean and contemporary design.' },
+    { name: 'classic', label: 'Classic', description: 'Traditional and formal layout.' },
+    { name: 'creative', label: 'Creative', description: 'Stylish and unique presentation.' },
+]
+
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -90,7 +105,7 @@ export default function SettingsPage() {
     setSettings(values);
     toast({
       title: 'Settings Saved',
-      description: 'Your agency profile has been updated.',
+      description: 'Your changes have been saved successfully.',
     });
   };
 
@@ -146,6 +161,9 @@ export default function SettingsPage() {
   
   const logo = settingsForm.watch('logo');
   const qrCodeImage = settingsForm.watch('qrCodeImage');
+  const currentTheme = settingsForm.watch('theme');
+  const currentTemplate = settingsForm.watch('template');
+
 
   const handleBackup = () => {
     backupData();
@@ -178,212 +196,277 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader title="Settings" description="Manage your agency profile and data." />
+      <PageHeader title="Settings" description="Manage your agency profile, appearance, and data." />
       <Tabs defaultValue="profile">
-        <TabsList className="grid w-full grid-cols-4 max-w-3xl">
+        <TabsList className="grid w-full grid-cols-5 max-w-4xl">
           <TabsTrigger value="profile">Agency Profile</TabsTrigger>
+          <TabsTrigger value="appearance">Appearance</TabsTrigger>
           <TabsTrigger value="payment">Bank &amp; Payment</TabsTrigger>
           <TabsTrigger value="staff">Staff Accounts</TabsTrigger>
           <TabsTrigger value="backup">Backup &amp; Restore</TabsTrigger>
         </TabsList>
-        <TabsContent value="profile">
-          <Form {...settingsForm}>
-            <form onSubmit={settingsForm.handleSubmit(onSettingsSubmit)} className="space-y-8">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Agency Profile</CardTitle>
-                  <CardDescription>This information will appear on invoices and tickets.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <FormField
-                    control={settingsForm.control}
-                    name="logo"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Company Logo</FormLabel>
-                        <FormControl>
-                          <div className="flex items-center gap-4">
-                            <div className="w-24 h-24 rounded-lg border border-dashed flex items-center justify-center bg-muted/50">
-                              {logo ? (
-                                <Image src={logo} alt="Company Logo" width={96} height={96} className="object-contain rounded-lg p-1" />
-                              ) : (
-                                <Upload className="h-8 w-8 text-muted-foreground" />
-                              )}
+        
+        <Form {...settingsForm}>
+          <form onSubmit={settingsForm.handleSubmit(onSettingsSubmit)} className="space-y-8">
+            <TabsContent value="profile">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Agency Profile</CardTitle>
+                    <CardDescription>This information will appear on invoices and tickets.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <FormField
+                      control={settingsForm.control}
+                      name="logo"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Company Logo</FormLabel>
+                          <FormControl>
+                            <div className="flex items-center gap-4">
+                              <div className="w-24 h-24 rounded-lg border border-dashed flex items-center justify-center bg-muted/50">
+                                {logo ? (
+                                  <Image src={logo} alt="Company Logo" width={96} height={96} className="object-contain rounded-lg p-1" />
+                                ) : (
+                                  <Upload className="h-8 w-8 text-muted-foreground" />
+                                )}
+                              </div>
+                              <div className="flex flex-col gap-2">
+                                  <Input id="logo-upload" type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, 'logo')} />
+                                  <Label htmlFor="logo-upload" className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">
+                                      Upload Logo
+                                  </Label>
+                                  <p className="text-xs text-muted-foreground">PNG, JPG, SVG up to 1MB</p>
+                              </div>
                             </div>
-                            <div className="flex flex-col gap-2">
-                                <Input id="logo-upload" type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, 'logo')} />
-                                <Label htmlFor="logo-upload" className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">
-                                    Upload Logo
-                                </Label>
-                                <p className="text-xs text-muted-foreground">PNG, JPG, SVG up to 1MB</p>
-                            </div>
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={settingsForm.control}
-                    name="companyName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Company Name *</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Your Company Name" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <FormField
                       control={settingsForm.control}
-                      name="companyEmail"
+                      name="companyName"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Company Email</FormLabel>
+                          <FormLabel>Company Name *</FormLabel>
                           <FormControl>
-                            <Input type="email" placeholder="contact@yourcompany.com" {...field} />
+                            <Input placeholder="Your Company Name" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <FormField
+                        control={settingsForm.control}
+                        name="companyEmail"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Company Email</FormLabel>
+                            <FormControl>
+                              <Input type="email" placeholder="contact@yourcompany.com" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={settingsForm.control}
+                        name="companyPhone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Company Phone</FormLabel>
+                            <FormControl>
+                              <Input type="tel" placeholder="+91 12345 67890" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                     <FormField
                       control={settingsForm.control}
-                      name="companyPhone"
+                      name="companyAddress"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Company Phone</FormLabel>
+                          <FormLabel>Company Address</FormLabel>
                           <FormControl>
-                            <Input type="tel" placeholder="+91 12345 67890" {...field} />
+                            <Input placeholder="123 Business Rd, Suite 100, Commerce City" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+                  </CardContent>
+                </Card>
+            </TabsContent>
+            
+            <TabsContent value="appearance">
+               <Card>
+                <CardHeader>
+                  <CardTitle>Appearance</CardTitle>
+                  <CardDescription>Customize the look and feel of your application and documents.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-8">
+                   <div>
+                    <h3 className="text-lg font-medium mb-4">Application Theme</h3>
+                    <FormField
+                      control={settingsForm.control}
+                      name="theme"
+                      render={({ field }) => (
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                          {themes.map((theme) => (
+                            <div key={theme.name} onClick={() => field.onChange(theme.name)} className="cursor-pointer">
+                              <div className={cn(
+                                'p-2 rounded-lg border-2',
+                                currentTheme === theme.name ? 'border-primary' : 'border-transparent'
+                              )}>
+                                <div className="space-y-1.5 rounded-md bg-card p-3 shadow-sm">
+                                  <div className="flex items-center gap-2">
+                                    <span className={cn('h-2 w-2 rounded-full', theme.colors[0])} />
+                                    <span className={cn('h-2 w-2 rounded-full', theme.colors[1])} />
+                                    <span className={cn('h-2 w-2 rounded-full', theme.colors[2])} />
+                                  </div>
+                                  <p className="font-medium text-sm capitalize">{theme.label}</p>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    />
                   </div>
-                  <FormField
-                    control={settingsForm.control}
-                    name="companyAddress"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Company Address</FormLabel>
-                        <FormControl>
-                          <Input placeholder="123 Business Rd, Suite 100, Commerce City" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-                <CardContent>
-                  <div className="flex justify-end">
-                    <Button type="submit" disabled={settingsForm.formState.isSubmitting}>
-                      {settingsForm.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Save All Changes
-                    </Button>
+                  
+                  <Separator />
+
+                  <div>
+                    <h3 className="text-lg font-medium mb-4">Invoice & Ticket Template</h3>
+                     <FormField
+                      control={settingsForm.control}
+                      name="template"
+                      render={({ field }) => (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          {templates.map((template) => (
+                            <Card 
+                                key={template.name} 
+                                onClick={() => field.onChange(template.name)} 
+                                className={cn(
+                                    'cursor-pointer transition-all',
+                                    currentTemplate === template.name ? 'border-primary ring-2 ring-primary' : 'hover:shadow-md'
+                                )}
+                            >
+                                <CardHeader>
+                                    <div className="flex justify-between items-center">
+                                       <CardTitle className="text-lg">{template.label}</CardTitle>
+                                       {currentTemplate === template.name && <Check className="h-5 w-5 text-primary" />}
+                                    </div>
+                                    <CardDescription>{template.description}</CardDescription>
+                                </CardHeader>
+                            </Card>
+                          ))}
+                        </div>
+                      )}
+                    />
                   </div>
+
                 </CardContent>
               </Card>
-            </form>
-          </Form>
-        </TabsContent>
-         <TabsContent value="payment">
-            <Form {...settingsForm}>
-              <form onSubmit={settingsForm.handleSubmit(onSettingsSubmit)} className="space-y-8">
-                <Card>
-                    <CardHeader>
-                      <CardTitle>Bank &amp; Payment Details</CardTitle>
-                      <CardDescription>This information will appear on invoices.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                         <FormField
-                            control={settingsForm.control}
-                            name="bankName"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Bank Name</FormLabel>
-                                <FormControl>
-                                  <Input placeholder="e.g., State Bank of India" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                             <FormField
-                                control={settingsForm.control}
-                                name="accountNumber"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>Account Number</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="e.g., 1234567890" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                               <FormField
-                                control={settingsForm.control}
-                                name="ifscCode"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>IFSC Code</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="e.g., SBIN0001234" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                          </div>
-                          <Separator />
-                           <FormField
+            </TabsContent>
+
+            <TabsContent value="payment">
+              <Card>
+                  <CardHeader>
+                    <CardTitle>Bank &amp; Payment Details</CardTitle>
+                    <CardDescription>This information will appear on invoices.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                        <FormField
+                          control={settingsForm.control}
+                          name="bankName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Bank Name</FormLabel>
+                              <FormControl>
+                                <Input placeholder="e.g., State Bank of India" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <FormField
                               control={settingsForm.control}
-                              name="qrCodeImage"
+                              name="accountNumber"
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel>Payment QR Code</FormLabel>
+                                  <FormLabel>Account Number</FormLabel>
                                   <FormControl>
-                                    <div className="flex items-center gap-4">
-                                      <div className="w-24 h-24 rounded-lg border border-dashed flex items-center justify-center bg-muted/50 p-1">
-                                        {qrCodeImage ? (
-                                          <Image src={qrCodeImage} alt="QR Code" width={96} height={96} className="object-contain" />
-                                        ) : (
-                                          <Upload className="h-8 w-8 text-muted-foreground" />
-                                        )}
-                                      </div>
-                                      <div className="flex flex-col gap-2">
-                                          <Input id="qr-upload" type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, 'qrCodeImage')} />
-                                          <Label htmlFor="qr-upload" className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">
-                                              Upload QR Code
-                                          </Label>
-                                          <p className="text-xs text-muted-foreground">Upload your UPI/Payment QR code</p>
-                                      </div>
-                                    </div>
+                                    <Input placeholder="e.g., 1234567890" {...field} />
                                   </FormControl>
                                   <FormMessage />
                                 </FormItem>
                               )}
-                          />
+                            />
+                              <FormField
+                              control={settingsForm.control}
+                              name="ifscCode"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>IFSC Code</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="e.g., SBIN0001234" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                        </div>
+                        <Separator />
+                          <FormField
+                            control={settingsForm.control}
+                            name="qrCodeImage"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Payment QR Code</FormLabel>
+                                <FormControl>
+                                  <div className="flex items-center gap-4">
+                                    <div className="w-24 h-24 rounded-lg border border-dashed flex items-center justify-center bg-muted/50 p-1">
+                                      {qrCodeImage ? (
+                                        <Image src={qrCodeImage} alt="QR Code" width={96} height={96} className="object-contain" />
+                                      ) : (
+                                        <Upload className="h-8 w-8 text-muted-foreground" />
+                                      )}
+                                    </div>
+                                    <div className="flex flex-col gap-2">
+                                        <Input id="qr-upload" type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, 'qrCodeImage')} />
+                                        <Label htmlFor="qr-upload" className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">
+                                            Upload QR Code
+                                        </Label>
+                                        <p className="text-xs text-muted-foreground">Upload your UPI/Payment QR code</p>
+                                    </div>
+                                  </div>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                        />
 
-                    </CardContent>
-                     <CardContent>
-                      <div className="flex justify-end">
-                        <Button type="submit" disabled={settingsForm.formState.isSubmitting}>
-                          {settingsForm.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          Save All Changes
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-              </form>
-          </Form>
-        </TabsContent>
+                  </CardContent>
+                </Card>
+            </TabsContent>
+            
+            <TabsContent value="staff"></TabsContent>
+            <TabsContent value="backup"></TabsContent>
+
+            <div className="flex justify-end sticky bottom-0 py-4 bg-background/80 backdrop-blur-sm z-10">
+              <Button type="submit" disabled={settingsForm.formState.isSubmitting}>
+                {settingsForm.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save All Changes
+              </Button>
+            </div>
+          </form>
+        </Form>
         <TabsContent value="staff">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
