@@ -12,10 +12,8 @@ import html2canvas from 'html2canvas';
 import { flightBookingSchema, passengersFormSchema, type FlightBookingFormValues, type PassengersFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useSeries, type StoredSeriesTicket } from '@/context/SeriesContext';
+import { useData, type StoredSeriesTicket } from '@/context/DataContext';
 import { useSettings } from '@/context/SettingsContext';
-import { useInvoices } from '@/context/InvoiceContext';
-import { useBookings } from '@/context/BookingContext';
 import { AppLogo } from '@/components/app-logo';
 
 import { PageHeader } from '@/components/page-header';
@@ -45,9 +43,7 @@ export default function BookFlightPage() {
   const [bookingState, setBookingState] = useState<BookingState>({ step: 'idle' });
   const { toast } = useToast();
   const { settings } = useSettings();
-  const { tickets, bookSeats } = useSeries();
-  const { addInvoice } = useInvoices();
-  const { addBooking, getBookingById } = useBookings();
+  const { tickets, bookSeats, addInvoice, addBooking, getBookingById } = useData();
 
   const searchForm = useForm<FlightBookingFormValues>({
     resolver: zodResolver(flightBookingSchema),
@@ -112,7 +108,7 @@ export default function BookFlightPage() {
     const passengerCount = passengersData.passengers.length;
     
     try {
-      const success = await bookSeats(ticket.id, passengerCount);
+      const success = bookSeats(ticket.id, passengerCount);
 
       if (success) {
         // Create new booking

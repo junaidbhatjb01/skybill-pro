@@ -1,8 +1,9 @@
 
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import type { StaffFormValues } from '@/lib/schemas';
+import { useDebouncedCallback } from 'use-debounce';
 
 const USERS_STORAGE_KEY = 'skybill_users';
 
@@ -46,23 +47,21 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<StoredUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Load data from storage on mount
   useEffect(() => {
+    let initialUsers = [defaultAdminUser];
     try {
       const storedUsers = window.localStorage.getItem(USERS_STORAGE_KEY);
       if (storedUsers) {
         const parsedUsers = JSON.parse(storedUsers);
-        if (parsedUsers.length === 0) {
-           setUsers([defaultAdminUser]);
-        } else {
-           setUsers(parsedUsers);
+        if (Array.isArray(parsedUsers) && parsedUsers.length > 0) {
+          initialUsers = parsedUsers;
         }
-      } else {
-        setUsers([defaultAdminUser]);
       }
     } catch (error) {
       console.error("Failed to load users from localStorage", error);
-      setUsers([defaultAdminUser]);
     }
+    setUsers(initialUsers);
 
     try {
         const storedCurrentUser = window.sessionStorage.getItem('currentUser');
@@ -76,15 +75,19 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  useEffect(() => {
-    if(!isLoading) {
-        try {
-            window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
-        } catch (error) {
-            console.error("Failed to save users to localStorage", error);
-        }
+  const debouncedSaveUsers = useDebouncedCallback((usersToSave: StoredUser[]) => {
+    try {
+      window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersToSave));
+    } catch (error) {
+      console.error("Failed to save users to localStorage", error);
     }
-  }, [users, isLoading]);
+  }, 500);
+
+  useEffect(() => {
+    if (!isLoading) {
+      debouncedSaveUsers(users);
+    }
+  }, [users, isLoading, debouncedSaveUsers]);
 
   useEffect(() => {
     try {
@@ -98,7 +101,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [currentUser]);
 
-  const addUser = (user: StaffFormValues) => {
+  const addUser = useCallback((user: StaffFormValues) => {
     const newUser: StoredUser = {
       ...user,
       id: crypto.randomUUID(),
@@ -106,41 +109,52 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       createdAt: new Date().toISOString(),
     };
     setUsers(prev => [...prev, newUser]);
-  };
+  }, []);
 
-  const updateUser = (userId: string, updatedData: Partial<StoredUser>) => {
+  const updateUser = useCallback((userId: string, updatedData: Partial<StoredUser>) => {
     setUsers(prevUsers =>
       prevUsers.map(user =>
         user.id === userId ? { ...user, ...updatedData } : user
       )
     );
-  };
+  }, []);
 
-  const deleteUser = (userId: string) => {
+  const deleteUser = useCallback((userId: string) => {
     if (userId === currentUser?.id) {
-        // Optional: prevent user from deleting themselves, or handle logout
         console.warn("User attempted to delete themselves.");
         return;
     }
     setUsers(prevUsers => prevUsers.filter(user => user.id !== userId));
-  };
+  }, [currentUser?.id]);
 
 
-  const login = (email: string, password: string): StoredUser | null => {
+  const login = useCallback((email: string, password: string): StoredUser | null => {
     const user = users.find(u => u.email === email && u.password === password);
     if (user) {
       setCurrentUser(user);
       return user;
     }
     return null;
-  };
+  }, [users]);
   
-  const logout = () => {
+  const logout = useCallback(() => {
     setCurrentUser(null);
-  };
+  }, []);
+  
+  const value = useMemo(() => ({
+    users,
+    currentUser,
+    isLoading,
+    addUser,
+    updateUser,
+    deleteUser,
+    login,
+    logout,
+    setCurrentUser,
+  }), [users, currentUser, isLoading, addUser, updateUser, deleteUser, login, logout]);
 
   return (
-    <UserContext.Provider value={{ users, currentUser, isLoading, addUser, updateUser, deleteUser, login, logout, setCurrentUser }}>
+    <UserContext.Provider value={value}>
       {children}
     </UserContext.Provider>
   );

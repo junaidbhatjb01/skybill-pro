@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,7 +8,7 @@ import { useRouter } from 'next/navigation';
 
 import { inventoryItemSchema, type InventoryItemFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
-import { useInventory } from '@/context/InventoryContext';
+import { useData } from '@/context/DataContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,7 +20,7 @@ import { Textarea } from '@/components/ui/textarea';
 export default function AddGoodsItemPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addInventoryItem } = useInventory();
+  const { addInventoryItem } = useData();
   
   const form = useForm<InventoryItemFormValues>({
     resolver: zodResolver(inventoryItemSchema),
@@ -33,7 +34,7 @@ export default function AddGoodsItemPage() {
   });
 
   const onSubmit = async (values: InventoryItemFormValues) => {
-    await addInventoryItem(values);
+    addInventoryItem(values);
     toast({
       title: 'Item Added',
       description: `Successfully added ${values.name} to goods.`,

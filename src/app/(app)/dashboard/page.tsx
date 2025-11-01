@@ -1,22 +1,19 @@
+
 'use client';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { IndianRupee, Ticket, TrendingUp, Loader2, AlertCircle, Send } from 'lucide-react';
-import { useSeries } from '@/context/SeriesContext';
-import { useInvoices, type StoredInvoice } from '@/context/InvoiceContext';
+import { useData, type StoredInvoice } from '@/context/DataContext';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { PaymentReminderDialog } from '@/components/PaymentReminderDialog';
 
 export default function DashboardPage() {
-  const { tickets, isLoading: isSeriesLoading } = useSeries();
-  const { invoices, isLoading: isInvoicesLoading } = useInvoices();
+  const { tickets, invoices, isLoading } = useData();
   const [selectedInvoice, setSelectedInvoice] = useState<StoredInvoice | null>(null);
 
-
-  const isLoading = isSeriesLoading || isInvoicesLoading;
 
   const kpiData = useMemo(() => {
     const soldTickets = tickets.filter(t => t.status === 'sold' || (t.initialSeats && t.seats < t.initialSeats));

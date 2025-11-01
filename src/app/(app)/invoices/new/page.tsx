@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,8 +11,7 @@ import { useEffect } from 'react';
 import { invoiceSchema, type InvoiceFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useInvoices } from '@/context/InvoiceContext';
-import { useInventory } from '@/context/InventoryContext';
+import { useData } from '@/context/DataContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,8 +26,7 @@ import { Separator } from '@/components/ui/separator';
 export default function CreateInvoicePage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addInvoice } = useInvoices();
-  const { inventory } = useInventory();
+  const { addInvoice, inventory } = useData();
   
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema),

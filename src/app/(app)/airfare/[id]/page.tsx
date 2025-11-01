@@ -2,7 +2,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useSeries } from '@/context/SeriesContext';
+import { useData } from '@/context/DataContext';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ export default function TicketDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const { tickets, deleteTicket } = useSeries();
+  const { tickets, deleteTicket } = useData();
   const { settings } = useSettings();
   const { currentUser } = useUsers();
   

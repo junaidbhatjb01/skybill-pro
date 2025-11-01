@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Eye, Loader2, Edit, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useInvoices } from '@/context/InvoiceContext';
+import { useData, type StoredInvoice } from '@/context/DataContext';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -35,12 +35,11 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
-import type { StoredInvoice } from '@/context/InvoiceContext';
 import { useUsers } from '@/context/UserContext';
 import { useToast } from '@/hooks/use-toast';
 
 export default function InvoicesPage() {
-  const { invoices, isLoading, deleteInvoice } = useInvoices();
+  const { invoices, isLoading, deleteInvoice } = useData();
   const { currentUser } = useUsers();
   const { toast } = useToast();
 

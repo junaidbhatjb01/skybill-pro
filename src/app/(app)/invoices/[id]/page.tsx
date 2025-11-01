@@ -2,7 +2,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useInvoices } from '@/context/InvoiceContext';
+import { useData } from '@/context/DataContext';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -22,7 +22,7 @@ import Image from 'next/image';
 export default function InvoiceDetailPage() {
   const router = useRouter();
   const params = useParams();
-  const { invoices } = useInvoices();
+  const { invoices } = useData();
   const { settings } = useSettings();
   const { toast } = useToast();
   const id = params.id as string;

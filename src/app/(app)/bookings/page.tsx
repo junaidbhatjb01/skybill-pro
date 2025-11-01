@@ -2,18 +2,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useBookings } from '@/context/BookingContext';
+import { useData } from '@/context/DataContext';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Eye, Loader2, MoreVertical, Briefcase } from 'lucide-react';
-import { useSeries } from '@/context/SeriesContext';
 
 export default function BookingsPage() {
-  const { bookings, isLoading } = useBookings();
-  const { tickets } = useSeries();
+  const { bookings, tickets, isLoading } = useData();
 
   const getTicketById = (id: string) => tickets.find(t => t.id === id);
 

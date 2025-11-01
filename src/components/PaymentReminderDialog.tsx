@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -10,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import type { StoredInvoice } from '@/context/InvoiceContext';
+import type { StoredInvoice } from '@/context/DataContext';
 import { useSettings } from '@/context/SettingsContext';
 
 interface PaymentReminderDialogProps {

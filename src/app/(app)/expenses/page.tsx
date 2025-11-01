@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { PlusCircle, Loader2, Trash2, Wallet } from 'lucide-react';
-import { useExpenses } from '@/context/ExpenseContext';
+import { useData } from '@/context/DataContext';
 import { useUsers } from '@/context/UserContext';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,7 @@ import AddExpenseForm from './add-expense-form';
 
 
 export default function ExpensesPage() {
-  const { expenses, isLoading, deleteExpense } = useExpenses();
+  const { expenses, isLoading, deleteExpense } = useData();
   const { currentUser } = useUsers();
   const { toast } = useToast();
 

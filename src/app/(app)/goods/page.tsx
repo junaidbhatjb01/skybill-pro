@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Loader2, Edit, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useInventory } from '@/context/InventoryContext';
+import { useData } from '@/context/DataContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,7 +38,7 @@ import { useToast } from '@/hooks/use-toast';
 
 
 export default function GoodsPage() {
-  const { inventory, isLoading, deleteInventoryItem } = useInventory();
+  const { inventory, isLoading, deleteInventoryItem } = useData();
   const { currentUser } = useUsers();
   const { toast } = useToast();
 

@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Download, File as FileIcon, BarChart2, Loader2 } from 'lucide-react';
-import { useSeries } from '@/context/SeriesContext';
-import { useExpenses } from '@/context/ExpenseContext';
+import { useData } from '@/context/DataContext';
 import { endOfDay, startOfDay, startOfMonth, endOfMonth, startOfYear, endOfYear, subDays, subMonths, subYears, format } from 'date-fns';
 
 type ReportType = 'daily' | 'monthly' | 'yearly' | 'custom';
@@ -21,8 +20,7 @@ type ReportData = {
 } | null;
 
 export default function ReportsPage() {
-  const { tickets } = useSeries();
-  const { expenses } = useExpenses();
+  const { tickets, expenses } = useData();
 
   const [reportType, setReportType] = useState<ReportType>('monthly');
   const [reportData, setReportData] = useState<ReportData>(null);

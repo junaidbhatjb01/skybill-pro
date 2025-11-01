@@ -8,7 +8,7 @@ import { format } from 'date-fns';
 
 import { expenseSchema, type ExpenseFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
-import { useExpenses } from '@/context/ExpenseContext';
+import { useData } from '@/context/DataContext';
 import { cn } from '@/lib/utils';
 
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,7 @@ interface AddExpenseFormProps {
 
 export default function AddExpenseForm({ onExpenseAdded }: AddExpenseFormProps) {
   const { toast } = useToast();
-  const { addExpense } = useExpenses();
+  const { addExpense } = useData();
 
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(expenseSchema),

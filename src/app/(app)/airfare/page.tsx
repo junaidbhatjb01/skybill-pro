@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Eye, Loader2, Edit, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useSeries } from '@/context/SeriesContext';
+import { useData } from '@/context/DataContext';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -38,7 +38,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 
 export default function AirfarePage() {
-  const { tickets, isLoading, deleteTicket } = useSeries();
+  const { tickets, isLoading, deleteTicket } = useData();
   const { currentUser } = useUsers();
   const { toast } = useToast();
 

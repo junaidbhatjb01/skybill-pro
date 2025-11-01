@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,7 +11,7 @@ import { useEffect } from 'react';
 import { seriesTicketSchema, type SeriesTicketFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useSeries } from '@/context/SeriesContext';
+import { useData } from '@/context/DataContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,7 +25,7 @@ import { Calendar } from '@/components/ui/calendar';
 export default function AddAirfareTicketPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addTicket } = useSeries();
+  const { addTicket } = useData();
   
   const form = useForm<SeriesTicketFormValues>({
     resolver: zodResolver(seriesTicketSchema),

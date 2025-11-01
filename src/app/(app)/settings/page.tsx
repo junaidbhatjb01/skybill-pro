@@ -10,7 +10,7 @@ import { agencySettingsSchema, type AgencySettingsFormValues, staffSchema, type 
 import { useToast } from '@/hooks/use-toast';
 import { useSettings, type ThemeName, type TemplateName } from '@/context/SettingsContext';
 import { useUsers, type StoredUser } from '@/context/UserContext';
-
+import { useData } from '@/context/DataContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -68,7 +68,8 @@ const templates: { name: TemplateName, label: string, description: string }[] = 
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const { settings, setSettings, backupData, restoreData } = useSettings();
+  const { settings, setSettings } = useSettings();
+  const { backupData, restoreData } = useData();
   const { users, addUser, updateUser, deleteUser, isLoading: isUsersLoading } = useUsers();
 
   const [staff, setStaff] = useState<StoredUser[]>([]);
@@ -175,7 +176,19 @@ export default function SettingsPage() {
 
 
   const handleBackup = () => {
-    backupData();
+    const allData = backupData();
+    const backup: { [key: string]: any } = { ...allData, agencySettings: settings };
+    
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `skybill-backup-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
     toast({
       title: 'Backup Successful',
       description: 'Your data has been exported successfully.',
@@ -185,21 +198,28 @@ export default function SettingsPage() {
   const handleRestore = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      restoreData(file)
-        .then(() => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const restored = JSON.parse(e.target?.result as string);
+          if (restored.agencySettings) {
+            setSettings(restored.agencySettings);
+          }
+          restoreData(restored);
           toast({
             title: 'Restore Successful',
             description: 'Your data has been restored. The page will now reload.',
           });
           setTimeout(() => window.location.reload(), 2000);
-        })
-        .catch((error) => {
+        } catch (error: any) {
           toast({
             variant: 'destructive',
             title: 'Restore Failed',
             description: error.message || 'There was an error restoring your data.',
           });
-        });
+        }
+      };
+      reader.readAsText(file);
     }
   };
 

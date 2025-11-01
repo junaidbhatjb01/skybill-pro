@@ -2,7 +2,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useBookings } from '@/context/BookingContext';
+import { useData } from '@/context/DataContext';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
@@ -18,7 +18,7 @@ export default function BookingDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const { getBookingById } = useBookings();
+  const { getBookingById } = useData();
 
   const id = params.id as string;
   const booking = getBookingById(id);

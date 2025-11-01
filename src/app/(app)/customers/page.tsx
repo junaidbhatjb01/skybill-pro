@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Loader2, Edit, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useCustomers } from '@/context/CustomerContext';
+import { useData } from '@/context/DataContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +37,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 
 export default function CustomersPage() {
-  const { customers, isLoading, deleteCustomer } = useCustomers();
+  const { customers, isLoading, deleteCustomer } = useData();
   const { currentUser } = useUsers();
   const { toast } = useToast();
 

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,7 +8,7 @@ import { useRouter } from 'next/navigation';
 
 import { customerSchema, type CustomerFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
-import { useCustomers } from '@/context/CustomerContext';
+import { useData } from '@/context/DataContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,7 +19,7 @@ import { Input } from '@/components/ui/input';
 export default function AddCustomerPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addCustomer } = useCustomers();
+  const { addCustomer } = useData();
   
   const form = useForm<CustomerFormValues>({
     resolver: zodResolver(customerSchema),
