@@ -50,7 +50,7 @@ interface DataContextType {
   updateCustomer: (id: string, updates: Partial<StoredCustomer>) => void;
   deleteCustomer: (id: string) => void;
   users: StoredUser[];
-  addUser: (user: StaffFormValues) => void;
+  addUser: (user: StaffFormValues) => StoredUser;
   updateUser: (id: string, updates: Partial<StoredUser>) => void;
   deleteUser: (id: string) => void;
   currentUser: StoredUser | null;
@@ -155,6 +155,7 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
   const addUser = (user: StaffFormValues) => {
     const newUser = { ...user, id: 'user-' + generateId() };
     setUsers(prev => [...prev, newUser]);
+    return newUser;
   };
   const updateUser = (id: string, updates: Partial<StoredUser>) => {
     setUsers(prev => prev.map(u => (u.id === id ? { ...u, ...updates } : u)));

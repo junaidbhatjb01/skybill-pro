@@ -40,7 +40,8 @@ export default function SignupPage() {
 
   const onSubmit = async (values: SignupFormValues) => {
     try {
-      addUser({
+      // addUser now returns the newly created user
+      const newUser = addUser({
         name: values.agencyName,
         email: values.email,
         password: values.password,
@@ -48,7 +49,7 @@ export default function SignupPage() {
       });
 
       // Automatically log in the new user
-      const loggedInUser = login(values.email, values.password);
+      const loggedInUser = login(newUser.email, newUser.password);
       
       if (loggedInUser) {
         toast({
