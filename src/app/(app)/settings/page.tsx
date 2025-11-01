@@ -3,7 +3,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload, MoreVertical, UserPlus } from 'lucide-react';
+import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload, MoreVertical, UserPlus, Trash2 } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 
 import { agencySettingsSchema, type AgencySettingsFormValues, staffSchema, type StaffFormValues } from '@/lib/schemas';
@@ -38,14 +38,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function SettingsPage() {
   const { toast } = useToast();
   const { settings, setSettings, backupData, restoreData } = useSettings();
-  const { users, addUser, isLoading: isUsersLoading } = useUsers();
+  const { users, addUser, updateUser, isLoading: isUsersLoading } = useUsers();
 
   const [staff, setStaff] = useState<StoredUser[]>([]);
   const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
+  const [editingSalary, setEditingSalary] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setStaff(users.filter(u => u.role !== 'admin'));
@@ -94,6 +106,33 @@ export default function SettingsPage() {
     staffForm.reset();
   };
 
+  const handleSalaryChange = (userId: string, value: string) => {
+    setEditingSalary(prev => ({...prev, [userId]: value}));
+  }
+
+  const handleSaveSalary = (userId: string) => {
+    const salary = parseFloat(editingSalary[userId]);
+    if (!isNaN(salary)) {
+      updateUser(userId, { salary });
+      toast({
+        title: 'Salary Updated',
+        description: `Salary has been updated for the staff member.`,
+      });
+      setEditingSalary(prev => {
+        const newState = {...prev};
+        delete newState[userId];
+        return newState;
+      });
+    } else {
+       toast({
+        variant: 'destructive',
+        title: 'Invalid Salary',
+        description: `Please enter a valid number for the salary.`,
+      });
+    }
+  }
+
+
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, fieldName: 'logo' | 'qrCodeImage') => {
     const file = event.target.files?.[0];
     if (file) {
@@ -141,7 +180,7 @@ export default function SettingsPage() {
     <div>
       <PageHeader title="Settings" description="Manage your agency profile and data." />
       <Tabs defaultValue="profile">
-        <TabsList className="grid w-full grid-cols-4 max-w-2xl">
+        <TabsList className="grid w-full grid-cols-4 max-w-3xl">
           <TabsTrigger value="profile">Agency Profile</TabsTrigger>
           <TabsTrigger value="payment">Bank &amp; Payment</TabsTrigger>
           <TabsTrigger value="staff">Staff Accounts</TabsTrigger>
@@ -396,6 +435,49 @@ export default function SettingsPage() {
                   )}
                 </TableBody>
               </Table>
+            </CardContent>
+          </Card>
+          
+          <Card className="mt-6">
+            <CardHeader>
+                <CardTitle>Manage Salaries</CardTitle>
+                <CardDescription>Set and update monthly salaries for your staff.</CardDescription>
+            </CardHeader>
+            <CardContent>
+               <div className="space-y-4">
+                  {isUsersLoading ? (
+                     <div className="flex justify-center items-center h-24">
+                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                      </div>
+                  ) : staff.length > 0 ? (
+                    staff.map((member) => (
+                      <div key={member.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                        <div>
+                          <p className="font-medium">{member.name}</p>
+                          <p className="text-sm text-muted-foreground">{member.email}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                           <Input 
+                            type="number"
+                            placeholder="Enter salary"
+                            className="w-32"
+                            value={editingSalary[member.id] ?? member.salary ?? ''}
+                            onChange={(e) => handleSalaryChange(member.id, e.target.value)}
+                           />
+                           <Button 
+                              size="sm" 
+                              onClick={() => handleSaveSalary(member.id)}
+                              disabled={!editingSalary[member.id]}
+                            >
+                              Save
+                            </Button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                     <p className="text-center text-muted-foreground py-4">No staff members to manage.</p>
+                  )}
+               </div>
             </CardContent>
           </Card>
         </TabsContent>

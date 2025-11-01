@@ -98,7 +98,7 @@ export type AgencySettingsFormValues = z.infer<typeof agencySettingsSchema>;
 export const inventoryItemSchema = z.object({
   name: z.string().min(1, 'Item name is required.'),
   description: z.string().optional(),
-  quantity: z.coerce.number().int().min(0, 'Quantity must be a non-negative integer.'),
+  quantity: zcoerce.number().int().min(0, 'Quantity must be a non-negative integer.'),
   costPrice: z.coerce.number().min(0, 'Cost price must be non-negative.'),
   sellingPrice: z.coerce.number().min(0, 'Selling price must be non-negative.'),
 });
@@ -122,6 +122,16 @@ export const staffSchema = z.object({
     email: z.string().email('Invalid email address.'),
     password: z.string().min(6, 'Password must be at least 6 characters.'),
     role: z.enum(['staff', 'admin']),
+    salary: z.coerce.number().min(0, 'Salary must be a non-negative number.').optional(),
 });
 
 export type StaffFormValues = z.infer<typeof staffSchema>;
+
+export const expenseSchema = z.object({
+  description: z.string().min(1, 'Description is required.'),
+  amount: z.coerce.number().min(0.01, 'Amount must be greater than zero.'),
+  category: z.enum(['office', 'salary', 'utilities', 'travel', 'other']),
+  expenseDate: z.date({ required_error: 'Expense date is required.' }),
+});
+
+export type ExpenseFormValues = z.infer<typeof expenseSchema>;

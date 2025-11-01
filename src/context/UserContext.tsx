@@ -12,6 +12,7 @@ export type StoredUser = {
   email: string;
   password?: string; // It's not secure to store passwords in local storage in a real app
   role: 'admin' | 'staff';
+  salary?: number;
   agencyId: string;
   createdAt: string;
 };
@@ -21,6 +22,7 @@ interface UserContextType {
   currentUser: StoredUser | null;
   isLoading: boolean;
   addUser: (user: StaffFormValues) => void;
+  updateUser: (userId: string, updatedData: Partial<StoredUser>) => void;
   login: (email: string, password: string) => StoredUser | null;
   logout: () => void;
   setCurrentUser: (user: StoredUser | null) => void;
@@ -105,6 +107,14 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     setUsers(prev => [...prev, newUser]);
   };
 
+  const updateUser = (userId: string, updatedData: Partial<StoredUser>) => {
+    setUsers(prevUsers =>
+      prevUsers.map(user =>
+        user.id === userId ? { ...user, ...updatedData } : user
+      )
+    );
+  };
+
   const login = (email: string, password: string): StoredUser | null => {
     const user = users.find(u => u.email === email && u.password === password);
     if (user) {
@@ -119,7 +129,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <UserContext.Provider value={{ users, currentUser, isLoading, addUser, login, logout, setCurrentUser }}>
+    <UserContext.Provider value={{ users, currentUser, isLoading, addUser, updateUser, login, logout, setCurrentUser }}>
       {children}
     </UserContext.Provider>
   );
