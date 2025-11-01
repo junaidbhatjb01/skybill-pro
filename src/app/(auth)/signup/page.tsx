@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -14,8 +13,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { useData } from '@/context/DataContext';
-import type { StaffFormValues } from '@/lib/schemas';
+import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { doc, serverTimestamp } from 'firebase/firestore';
 
 
 const signupSchema = z.object({
@@ -29,7 +29,8 @@ type SignupFormValues = z.infer<typeof signupSchema>;
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { setSettings, addUser, login } = useData();
+  const auth = useAuth();
+  const firestore = useFirestore();
 
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
@@ -41,21 +42,33 @@ export default function SignupPage() {
   });
 
   const onSubmit = async (values: SignupFormValues) => {
-    // 1. Create the new user as an admin
-    const newAdminData: StaffFormValues = {
-      name: values.agencyName, // Use agency name as the user's name
-      email: values.email,
-      password: values.password,
-      role: 'admin',
-    };
-    addUser(newAdminData);
+    try {
+      // 1. Create the Firebase Auth user
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
 
-    // 2. Log the new user in
-    const loggedInUser = login(values.email, values.password);
+      // 2. Update the user's profile
+      await updateProfile(user, { displayName: values.agencyName });
 
-    if (loggedInUser) {
-      // 3. Update settings with new company name
-      setSettings(prev => ({ ...prev, companyName: values.agencyName, companyEmail: values.email }));
+      // 3. Create the agency document in Firestore
+      const agencyDocRef = doc(firestore, 'agencies', user.uid);
+      setDocumentNonBlocking(agencyDocRef, {
+        id: user.uid,
+        name: values.agencyName,
+        email: values.email,
+        createdAt: serverTimestamp(),
+      }, { merge: true });
+
+      // 4. Create the corresponding staff account for the admin
+      const staffDocRef = doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
+      setDocumentNonBlocking(staffDocRef, {
+          id: user.uid,
+          agencyId: user.uid,
+          email: values.email,
+          role: 'admin',
+          name: values.agencyName,
+          createdAt: serverTimestamp(),
+      }, {});
 
       toast({
         title: 'Account Created',
@@ -63,14 +76,12 @@ export default function SignupPage() {
       });
       
       router.push('/dashboard');
-    } else {
-      // This should theoretically not happen if addUser is synchronous and updates state correctly
+    } catch (error: any) {
       toast({
         variant: 'destructive',
         title: 'Signup Failed',
-        description: 'Something went wrong during login after signup. Please try logging in manually.',
+        description: error.message || 'An unexpected error occurred.',
       });
-      router.push('/login');
     }
   };
 

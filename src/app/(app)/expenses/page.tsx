@@ -1,9 +1,8 @@
-
 'use client';
 
 import Link from 'next/link';
 import { PlusCircle, Loader2, Trash2, Wallet } from 'lucide-react';
-import { useData } from '@/context/DataContext';
+import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -22,14 +21,30 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import AddExpenseForm from './add-expense-form';
-
+import { collection, doc } from 'firebase/firestore';
+import { deleteDocumentNonBlocking } from '@/firebase';
 
 export default function ExpensesPage() {
-  const { expenses, isLoading, deleteExpense, currentUser } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
   const { toast } = useToast();
 
+  const expensesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/expenses`);
+  }, [firestore, user]);
+  const { data: expenses, isLoading } = useCollection(expensesQuery);
+
+  const staffQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
+  }, [firestore, user]);
+  const { data: currentUser } = useDoc(staffQuery);
+
   const handleDelete = (expenseId: string) => {
-    deleteExpense(expenseId);
+    if (!user) return;
+    const expenseDoc = doc(firestore, `agencies/${user.uid}/expenses`, expenseId);
+    deleteDocumentNonBlocking(expenseDoc);
     toast({
       title: 'Expense Deleted',
       description: 'The expense has been successfully removed.',
@@ -86,10 +101,10 @@ export default function ExpensesPage() {
                     <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
                   </TableCell>
                 </TableRow>
-              ) : expenses.length > 0 ? (
+              ) : expenses && expenses.length > 0 ? (
                 expenses.map(expense => (
                   <TableRow key={expense.id}>
-                    <TableCell>{new Date(expense.expenseDate).toLocaleDateString()}</TableCell>
+                    <TableCell>{expense.expenseDate.toDate().toLocaleDateString()}</TableCell>
                     <TableCell className="font-medium">{expense.description}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{expense.category.charAt(0).toUpperCase() + expense.category.slice(1)}</Badge>

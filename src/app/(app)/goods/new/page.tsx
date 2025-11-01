@@ -1,4 +1,3 @@
-
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,7 +7,7 @@ import { useRouter } from 'next/navigation';
 
 import { inventoryItemSchema, type InventoryItemFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
-import { useData } from '@/context/DataContext';
+import { useAuth, useFirestore, addDocumentNonBlocking } from '@/firebase';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,11 +15,13 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { collection, serverTimestamp } from 'firebase/firestore';
 
 export default function AddGoodsItemPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addInventoryItem } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
   
   const form = useForm<InventoryItemFormValues>({
     resolver: zodResolver(inventoryItemSchema),
@@ -34,7 +35,16 @@ export default function AddGoodsItemPage() {
   });
 
   const onSubmit = async (values: InventoryItemFormValues) => {
-    addInventoryItem(values);
+    if (!user) {
+        toast({ variant: 'destructive', title: 'You must be logged in' });
+        return;
+    }
+    const goodsCollection = collection(firestore, `agencies/${user.uid}/goods`);
+    addDocumentNonBlocking(goodsCollection, { 
+        ...values,
+        agencyId: user.uid,
+        createdAt: serverTimestamp(),
+    });
     toast({
       title: 'Item Added',
       description: `Successfully added ${values.name} to goods.`,

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,8 +7,8 @@ import { format } from 'date-fns';
 
 import { expenseSchema, type ExpenseFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
-import { useData } from '@/context/DataContext';
 import { cn } from '@/lib/utils';
+import { useAuth, useFirestore, addDocumentNonBlocking } from '@/firebase';
 
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -17,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
+import { collection, serverTimestamp } from 'firebase/firestore';
 
 interface AddExpenseFormProps {
     onExpenseAdded?: () => void;
@@ -24,7 +24,8 @@ interface AddExpenseFormProps {
 
 export default function AddExpenseForm({ onExpenseAdded }: AddExpenseFormProps) {
   const { toast } = useToast();
-  const { addExpense } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
 
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(expenseSchema),
@@ -37,7 +38,17 @@ export default function AddExpenseForm({ onExpenseAdded }: AddExpenseFormProps) 
   });
 
   const onSubmit = (values: ExpenseFormValues) => {
-    addExpense(values);
+    if (!user) {
+        toast({ variant: 'destructive', title: 'You must be logged in' });
+        return;
+    }
+    const expensesCollection = collection(firestore, `agencies/${user.uid}/expenses`);
+    addDocumentNonBlocking(expensesCollection, { 
+        ...values,
+        creatorId: user.uid,
+        agencyId: user.uid,
+        createdAt: serverTimestamp(),
+    });
     toast({
       title: 'Expense Added',
       description: `Successfully logged new expense for ${values.description}.`,

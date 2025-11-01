@@ -1,22 +1,24 @@
-
 'use client';
 
 import { Plane } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
-import { useData } from '@/context/DataContext';
-import { useEffect, useState } from 'react';
+import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 export function AppLogo({ className }: { className?: string }) {
-  const { settings } = useData();
-  const [isMounted, setIsMounted] = useState(false);
+  const firestore = useFirestore();
+  const { user } = useAuth();
+  
+  const agencyRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'agencies', user.uid);
+  }, [firestore, user]);
+  
+  const { data: settings } = useDoc(agencyRef);
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  const logo = isMounted ? settings?.logo : null;
-  const companyName = isMounted ? settings?.companyName : 'SkyBill Pro';
+  const logo = settings?.logo;
+  const companyName = settings?.name || 'SkyBill Pro';
 
   return (
     <div className={cn("flex items-center gap-2 text-primary font-semibold", className)}>

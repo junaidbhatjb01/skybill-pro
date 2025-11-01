@@ -1,8 +1,6 @@
-
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useData } from '@/context/DataContext';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
@@ -13,29 +11,45 @@ import { format } from 'date-fns';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth, useDoc, useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useMemo } from 'react';
 
 export default function BookingDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const { getBookingById } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
 
   const id = params.id as string;
-  const booking = getBookingById(id);
+  const agencyId = user?.uid;
 
-  if (!booking) {
+  const bookingRef = useMemo(() => {
+    if (!agencyId || !id) return null;
+    return doc(firestore, `agencies/${agencyId}/bookings/${id}`);
+  }, [firestore, agencyId, id]);
+
+  const { data: booking, isLoading } = useDoc(bookingRef);
+
+  // We need to fetch the ticket separately
+  const ticketRef = useMemo(() => {
+    if (!booking?.ticketId) return null;
+    return doc(firestore, `agencies/${agencyId}/air_tickets/${booking.ticketId}`);
+  }, [firestore, agencyId, booking?.ticketId]);
+
+  const { data: ticket } = useDoc(ticketRef);
+
+
+  if (isLoading || !booking || !ticket) {
     return (
       <div>
-        <PageHeader title="Booking Not Found" description="The requested booking could not be found." />
-        <Button variant="outline" onClick={() => router.push('/bookings')}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Bookings
-        </Button>
+        <PageHeader title="Loading..." description="Please wait while we fetch the booking details." />
       </div>
     );
   }
 
-  const { ticket, passengers, searchData } = booking;
+  const { passengers, searchData } = booking;
   
   const handlePrint = () => {
     window.print();
@@ -52,7 +66,7 @@ export default function BookingDetailPage() {
           format: [canvas.width, canvas.height]
         });
         pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-        pdf.save(`ticket-${booking.ticket.ticketNumber}.pdf`);
+        pdf.save(`ticket-${ticket.ticketNumber}.pdf`);
       });
     }
   };
@@ -153,7 +167,7 @@ export default function BookingDetailPage() {
                 <div>
                     <h4 className="font-semibold mb-2">Passengers</h4>
                     <div className="space-y-2">
-                    {passengers.map((p, i) => (
+                    {passengers.map((p: any, i: number) => (
                             <div key={i} className="text-sm">
                             <p><span className="font-medium">{p.name}</span> ({p.email}, {p.contact})</p>
                             </div>

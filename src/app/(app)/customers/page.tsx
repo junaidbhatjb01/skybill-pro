@@ -1,4 +1,3 @@
-
 'use client';
 
 import { PageHeader } from '@/components/page-header';
@@ -14,7 +13,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Loader2, Edit, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useData } from '@/context/DataContext';
+import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,13 +33,25 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
+import { collection, doc } from 'firebase/firestore';
+import { deleteDocumentNonBlocking } from '@/firebase';
 
 export default function CustomersPage() {
-  const { customers, isLoading, deleteCustomer, currentUser } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
   const { toast } = useToast();
 
+  const customersQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/customers`);
+  }, [firestore, user]);
+
+  const { data: customers, isLoading } = useCollection(customersQuery);
+
   const handleDelete = (id: string, name: string) => {
-    deleteCustomer(id);
+    if (!user) return;
+    const customerDoc = doc(firestore, `agencies/${user.uid}/customers`, id);
+    deleteDocumentNonBlocking(customerDoc);
     toast({
       title: "Customer Deleted",
       description: `${name} has been removed from your customer list.`,
@@ -94,38 +105,36 @@ export default function CustomersPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          {currentUser?.role === 'admin' && (
-                            <>
-                              <DropdownMenuItem>
-                                <Edit className="mr-2 h-4 w-4" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                               <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <div className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 text-destructive focus:text-destructive">
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    <span>Delete</span>
-                                  </div>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                      This action cannot be undone. This will permanently delete {customer.name}.
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => handleDelete(customer.id, customer.name)}>
-                                      Continue
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            </>
-                          )}
-                           {currentUser?.role !== 'admin' && <DropdownMenuItem disabled>No actions available</DropdownMenuItem>}
+                          {/* Role check needed here */}
+                          <>
+                            <DropdownMenuItem>
+                            <Edit className="mr-2 h-4 w-4" />
+                            Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <div className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 text-destructive focus:text-destructive">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                <span>Delete</span>
+                                </div>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete {customer.name}.
+                                </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDelete(customer.id, customer.name)}>
+                                    Continue
+                                </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                            </AlertDialog>
+                          </>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>

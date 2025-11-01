@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -7,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Download, File as FileIcon, BarChart2, Loader2 } from 'lucide-react';
-import { useData } from '@/context/DataContext';
-import { endOfDay, startOfDay, startOfMonth, endOfMonth, startOfYear, endOfYear, subDays, subMonths, subYears, format } from 'date-fns';
+import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { endOfDay, startOfDay, startOfMonth, endOfMonth, startOfYear, endOfYear, format } from 'date-fns';
+import { collection } from 'firebase/firestore';
 
 type ReportType = 'daily' | 'monthly' | 'yearly' | 'custom';
 type ReportData = {
@@ -20,7 +20,20 @@ type ReportData = {
 } | null;
 
 export default function ReportsPage() {
-  const { tickets, expenses } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
+
+  const ticketsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/air_tickets`);
+  }, [firestore, user]);
+  const { data: tickets } = useCollection(ticketsQuery);
+
+  const expensesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/expenses`);
+  }, [firestore, user]);
+  const { data: expenses } = useCollection(expensesQuery);
 
   const [reportType, setReportType] = useState<ReportType>('monthly');
   const [reportData, setReportData] = useState<ReportData>(null);
@@ -52,27 +65,26 @@ export default function ReportsPage() {
         period = format(now, 'yyyy');
         break;
       default:
-        // Default to monthly if something goes wrong
         startDate = startOfMonth(now);
         endDate = endOfMonth(now);
         period = format(now, 'MMMM yyyy');
     }
 
-    const relevantTickets = tickets.filter(t => {
-      const updatedAt = new Date(t.updatedAt);
+    const relevantTickets = tickets?.filter(t => {
+      const updatedAt = t.updatedAt.toDate();
       return (t.status === 'sold' || (t.initialSeats && t.seats < t.initialSeats)) && updatedAt >= startDate && updatedAt <= endDate;
-    });
+    }) || [];
     
-    const relevantExpenses = expenses.filter(e => {
-        const expenseDate = new Date(e.expenseDate);
+    const relevantExpenses = expenses?.filter(e => {
+        const expenseDate = e.expenseDate.toDate();
         return expenseDate >= startDate && expenseDate <= endDate;
-    });
+    }) || [];
 
     let totalSales = 0;
     let totalCost = 0;
     
     relevantTickets.forEach(ticket => {
-        const soldDate = new Date(ticket.updatedAt);
+        const soldDate = ticket.updatedAt.toDate();
         if (soldDate >= startDate && soldDate <= endDate) {
             const seatsSoldInPeriod = (ticket.initialSeats || 0) - ticket.seats; // simplified assumption
             totalSales += seatsSoldInPeriod * ticket.sellingPrice;
@@ -83,7 +95,6 @@ export default function ReportsPage() {
     const totalExpenses = relevantExpenses.reduce((acc, curr) => acc + curr.amount, 0);
     const totalProfit = totalSales - totalCost - totalExpenses;
     
-    // Simulate loading time
     setTimeout(() => {
         setReportData({
             totalSales,

@@ -4,15 +4,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { format } from 'date-fns';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { CalendarIcon, Loader2, PlaneTakeoff, Send, Ticket, CheckCircle, ArrowLeft, Printer, Download, Share2 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 
 import { flightBookingSchema, passengersFormSchema, type FlightBookingFormValues, type PassengersFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useData, type StoredSeriesTicket } from '@/context/DataContext';
 import { AppLogo } from '@/components/app-logo';
 
 import { PageHeader } from '@/components/page-header';
@@ -24,6 +24,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { useAuth, useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import type { StoredSeriesTicket, StoredBooking } from '@/lib/schemas';
 
 type SearchResult = {
   availableTickets: StoredSeriesTicket[];
@@ -41,7 +43,29 @@ type BookingState =
 export default function BookFlightPage() {
   const [bookingState, setBookingState] = useState<BookingState>({ step: 'idle' });
   const { toast } = useToast();
-  const { settings, tickets, bookSeats, addInvoice, addBooking, getBookingById } = useData();
+  const { user } = useAuth();
+  const firestore = useFirestore();
+  const agencyId = user?.uid;
+
+  const ticketsQuery = useMemoFirebase(() => {
+    if (!agencyId) return null;
+    return collection(firestore, `agencies/${agencyId}/air_tickets`);
+  }, [firestore, agencyId]);
+  const { data: tickets } = useCollection(ticketsQuery);
+
+  const bookingsQuery = useMemoFirebase(() => {
+    if (!agencyId) return null;
+    return collection(firestore, `agencies/${agencyId}/bookings`);
+  }, [firestore, agencyId]);
+  const { data: bookings } = useCollection(bookingsQuery);
+  
+  const getBookingById = (id: string) => {
+    const booking = bookings?.find(b => b.id === id);
+    if (!booking) return null;
+    const ticket = tickets?.find(t => t.id === booking.ticketId);
+    if (!ticket) return null;
+    return { ...booking, ticket };
+  }
 
   const searchForm = useForm<FlightBookingFormValues>({
     resolver: zodResolver(flightBookingSchema),
@@ -65,6 +89,12 @@ export default function BookFlightPage() {
     setBookingState({ step: 'loading' });
 
     await new Promise(resolve => setTimeout(resolve, 1000));
+
+    if (!tickets) {
+        toast({ variant: 'destructive', title: 'Could not fetch ticket inventory.' });
+        setBookingState({ step: 'idle' });
+        return;
+    }
 
     try {
       const searchSector = `${values.departureCity.toUpperCase()}-${values.arrivalCity.toUpperCase()}`;
@@ -100,24 +130,31 @@ export default function BookFlightPage() {
   }
 
   const onPassengerSubmit = async (passengersData: PassengersFormValues) => {
-    if (bookingState.step !== 'passenger-details') return;
+    if (bookingState.step !== 'passenger-details' || !agencyId) return;
 
     const { ticket } = bookingState;
     const passengerCount = passengersData.passengers.length;
     
     try {
-      const success = bookSeats(ticket.id, passengerCount);
+        const ticketRef = doc(firestore, `agencies/${agencyId}/air_tickets`, ticket.id);
+        const newSeatCount = ticket.seats - passengerCount;
 
-      if (success) {
+        await updateDoc(ticketRef, { 
+            seats: newSeatCount,
+            status: newSeatCount > 0 ? 'available' : 'sold'
+        });
+
         // Create new booking
-        const newBookingId = await addBooking({
-          ticketId: ticket.id,
-          passengers: passengersData.passengers,
-          searchData: {
-            departureCity: searchForm.getValues('departureCity'),
-            arrivalCity: searchForm.getValues('arrivalCity'),
-            departureDate: searchForm.getValues('departureDate'),
-          },
+        const bookingsCollection = collection(firestore, `agencies/${agencyId}/bookings`);
+        const newBookingRef = await addDocumentNonBlocking(bookingsCollection, {
+            ticketId: ticket.id,
+            passengers: passengersData.passengers,
+            bookingDate: serverTimestamp(),
+            searchData: {
+                departureCity: searchForm.getValues('departureCity'),
+                arrivalCity: searchForm.getValues('arrivalCity'),
+                departureDate: searchForm.getValues('departureDate'),
+            },
         });
         
         toast({
@@ -127,32 +164,26 @@ export default function BookFlightPage() {
 
         // Auto-generate invoice
         const totalAmount = ticket.sellingPrice * passengerCount;
-        await addInvoice({
+        const invoicesCollection = collection(firestore, `agencies/${agencyId}/invoices`);
+        await addDocumentNonBlocking(invoicesCollection, {
           customer: passengersData.passengers[0].name,
-          invoiceDate: new Date(),
-          dueDate: new Date(),
+          invoiceDate: serverTimestamp(),
+          dueDate: serverTimestamp(), // Or some logic for due date
           items: [{
             description: `Flight Ticket: ${ticket.airline} ${ticket.ticketNumber} - ${ticket.sector} for ${passengerCount} passenger(s)`,
             quantity: 1,
             price: totalAmount,
             amount: totalAmount,
           }],
-          status: 'paid',
+          status: 'paid', // Assuming payment is collected at booking
         });
         toast({
           title: 'Invoice Generated',
           description: `Invoice for ${passengersData.passengers[0].name} has been created.`,
         });
 
-        setBookingState({ step: 'confirmation', bookingId: newBookingId });
-      } else {
-         toast({
-          variant: 'destructive',
-          title: 'Booking Failed',
-          description: 'Could not book the requested number of seats. They may have been sold.',
-        });
-         setBookingState({ step: 'results', result: { availableTickets: [ticket], passengers: passengerCount } });
-      }
+        setBookingState({ step: 'confirmation', bookingId: newBookingRef.id });
+
     } catch (error: any) {
         toast({
             variant: "destructive",
@@ -169,8 +200,9 @@ export default function BookFlightPage() {
 
   const handleDownload = () => {
     if (bookingState.step !== 'confirmation') return;
-    const booking = getBookingById(bookingState.bookingId);
-    if (!booking) return;
+    
+    const bookingData = getBookingById(bookingState.bookingId);
+    if (!bookingData) return;
 
     const ticketElement = document.getElementById('ticket-to-print');
     if (ticketElement) {
@@ -182,7 +214,7 @@ export default function BookFlightPage() {
           format: [canvas.width, canvas.height]
         });
         pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-        pdf.save(`ticket-${booking.ticket.ticketNumber}.pdf`);
+        pdf.save(`ticket-${bookingData.ticket.ticketNumber}.pdf`);
       });
     }
   };
@@ -230,7 +262,7 @@ export default function BookFlightPage() {
         departureDate: new Date(),
         departureCity: '',
         arrivalCity: '',
-        returnDate: null,
+        returnDate: undefined,
     });
   }
   
@@ -355,7 +387,6 @@ export default function BookFlightPage() {
 
       case 'confirmation': {
         const booking = getBookingById(bookingState.bookingId);
-
         if (!booking) {
           return (
             <div className="flex flex-col items-center justify-center h-96 gap-4">
@@ -426,7 +457,7 @@ export default function BookFlightPage() {
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                       <div>
                         <p className="text-sm text-muted-foreground">Date</p>
-                        <p className="font-semibold">{format(searchData.departureDate, 'PPP')}</p>
+                        <p className="font-semibold">{format(new Date(searchData.departureDate), 'PPP')}</p>
                       </div>
                        <div>
                         <p className="text-sm text-muted-foreground">Passengers</p>
@@ -615,3 +646,5 @@ export default function BookFlightPage() {
     </div>
   );
 }
+
+    

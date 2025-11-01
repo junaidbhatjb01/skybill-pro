@@ -1,4 +1,3 @@
-
 'use client';
 
 import { PageHeader } from '@/components/page-header';
@@ -14,7 +13,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Eye, Loader2, Edit, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useData, type StoredInvoice } from '@/context/DataContext';
+import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -36,24 +35,42 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { collection, doc } from 'firebase/firestore';
+import { deleteDocumentNonBlocking } from '@/firebase';
+import type { InvoiceFormValues } from '@/lib/schemas';
 
 export default function InvoicesPage() {
-  const { invoices, isLoading, deleteInvoice, currentUser } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
   const { toast } = useToast();
+
+  const invoicesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/invoices`);
+  }, [firestore, user]);
+  const { data: invoices, isLoading } = useCollection(invoicesQuery);
+
+  const staffQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
+  }, [firestore, user]);
+  const { data: currentUser } = useDoc(staffQuery);
 
   const getInvoiceNumber = (invoiceId: string, index: number) => {
     return `INV-${String(index + 1).padStart(4, '0')}`
   }
 
   const handleDelete = (id: string, invNumber: string) => {
-    deleteInvoice(id);
+    if (!user) return;
+    const invoiceDoc = doc(firestore, `agencies/${user.uid}/invoices`, id);
+    deleteDocumentNonBlocking(invoiceDoc);
     toast({
         title: "Invoice Deleted",
         description: `Invoice ${invNumber} has been deleted.`
     });
   }
 
-  const calculateTotal = (invoice: StoredInvoice) => {
+  const calculateTotal = (invoice: InvoiceFormValues) => {
     const subtotal = invoice.items.reduce((acc, item) => acc + item.amount, 0);
     const igstAmount = subtotal * (invoice.igst || 0) / 100;
     const cgstAmount = subtotal * (invoice.cgst || 0) / 100;
@@ -61,13 +78,13 @@ export default function InvoicesPage() {
     return subtotal + igstAmount + cgstAmount + sgstAmount;
   }
   
-  const calculateAmountDue = (invoice: StoredInvoice) => {
+  const calculateAmountDue = (invoice: InvoiceFormValues) => {
     const total = calculateTotal(invoice);
     const paid = invoice.amountPaid || 0;
     return total - paid;
   }
   
-  const statusBadgeVariant = (status: StoredInvoice['status']) => {
+  const statusBadgeVariant = (status: InvoiceFormValues['status']) => {
     switch (status) {
       case 'paid': return 'default';
       case 'overdue': return 'destructive';
@@ -122,7 +139,7 @@ export default function InvoicesPage() {
                       </Link>
                     </TableCell>
                     <TableCell>{invoice.customer}</TableCell>
-                    <TableCell>{new Date(invoice.invoiceDate).toLocaleDateString()}</TableCell>
+                    <TableCell>{invoice.invoiceDate.toDate().toLocaleDateString()}</TableCell>
                     <TableCell className="text-right">
                       ₹{calculateTotal(invoice).toLocaleString('en-IN')}
                     </TableCell>
@@ -146,7 +163,7 @@ export default function InvoicesPage() {
                             <Link href={`/invoices/${invoice.id}`}>
                               <Eye className="mr-2 h-4 w-4" />
                               View
-                            </Link>
+                            </Link>_
                           </DropdownMenuItem>
                           {currentUser?.role === 'admin' && (
                             <>

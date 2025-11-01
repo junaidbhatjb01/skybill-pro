@@ -1,8 +1,6 @@
-
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useData } from '@/context/DataContext';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,15 +23,45 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useAuth, useDoc, useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { deleteDocumentNonBlocking } from '@/firebase';
+import { useMemo } from 'react';
+import Link from 'next/link';
 
 export default function TicketDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const { tickets, deleteTicket, currentUser, settings } = useData();
-  
+  const { user } = useAuth();
+  const firestore = useFirestore();
+
   const id = decodeURIComponent(params.id as string);
-  const ticket = tickets.find(t => t.id === id);
+  const agencyId = user?.uid;
+
+  const ticketRef = useMemo(() => {
+    if (!agencyId || !id) return null;
+    return doc(firestore, `agencies/${agencyId}/air_tickets/${id}`);
+  }, [firestore, agencyId, id]);
+
+  const { data: ticket, isLoading } = useDoc(ticketRef);
+  
+  const staffQuery = useMemo(() => {
+    if (!user) return null;
+    return doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
+  }, [firestore, user]);
+  const { data: currentUser } = useDoc(staffQuery);
+
+  const agencyRef = useMemo(() => {
+    if (!agencyId) return null;
+    return doc(firestore, `agencies/${agencyId}`);
+  }, [firestore, agencyId]);
+  const { data: settings } = useDoc(agencyRef);
+
+
+  if (isLoading) {
+      return <div>Loading ticket...</div>
+  }
 
   if (!ticket) {
     return (
@@ -99,8 +127,8 @@ export default function TicketDetailPage() {
   };
   
   const handleDelete = () => {
-    if (!ticket) return;
-    deleteTicket(ticket.id);
+    if (!ticketRef) return;
+    deleteDocumentNonBlocking(ticketRef);
     toast({
         title: "Ticket Deleted",
         description: `Ticket #${ticket.ticketNumber} has been deleted.`
@@ -133,28 +161,33 @@ export default function TicketDetailPage() {
             <Button variant="outline" onClick={handleDownload}><Download className="mr-2 h-4 w-4" />Download</Button>
             <Button variant="outline" onClick={handleShare}><Share2 className="mr-2 h-4 w-4" />Share</Button>
             {currentUser?.role === 'admin' && (
-              <>
-                <Button><Edit className="mr-2 h-4 w-4" />Edit</Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="destructive"><Trash className="mr-2 h-4 w-4" />Delete</Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This action cannot be undone. This will permanently delete ticket #{ticket.ticketNumber}.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleDelete}>
-                        Continue
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </>
+            <>
+            <Button asChild>
+              <Link href={`/airfare/edit/${encodeURIComponent(id)}`}>
+                <Edit className="mr-2 h-4 w-4" />
+                Edit
+              </Link>
+            </Button>
+            <AlertDialog>
+                <AlertDialogTrigger asChild>
+                <Button variant="destructive"><Trash className="mr-2 h-4 w-4" />Delete</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete ticket #{ticket.ticketNumber}.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete}>
+                    Continue
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+            </>
             )}
         </div>
       </PageHeader>
@@ -234,7 +267,7 @@ export default function TicketDetailPage() {
                      <p className="text-xs text-muted-foreground">SECTOR</p>
                     <p className="font-semibold text-2xl">{ticket.sector}</p>
                 </div>
-                {(settings.qrCodeImage) ? (
+                {(settings?.qrCodeImage) ? (
                     <div className="bg-white p-2 rounded-md shadow-md my-4">
                         <Image 
                             src={settings.qrCodeImage}
@@ -253,7 +286,7 @@ export default function TicketDetailPage() {
                         />
                     </div>
                 )}
-                {settings.bankName && (
+                {settings?.bankName && (
                   <div className="text-xs mt-2 text-muted-foreground">
                     <p>{settings.bankName}</p>
                     <p>A/C: {settings.accountNumber}</p>

@@ -1,13 +1,11 @@
-
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useData } from '@/context/DataContext';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/componentsui/badge';
 import { ArrowLeft, Printer, Download, Mail } from 'lucide-react';
 import { AppLogo } from '@/components/app-logo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -16,33 +14,44 @@ import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
-
+import { useAuth, useDoc, useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useMemo } from 'react';
 
 export default function InvoiceDetailPage() {
   const router = useRouter();
   const params = useParams();
-  const { invoices, settings } = useData();
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useAuth();
+  const agencyId = user?.uid;
   const id = params.id as string;
-  const invoice = invoices?.find(inv => inv.id === id);
+  
+  const invoiceRef = useMemo(() => {
+    if (!agencyId || !id) return null;
+    return doc(firestore, `agencies/${agencyId}/invoices/${id}`);
+  }, [firestore, agencyId, id]);
 
-  if (!invoice) {
+  const { data: invoice, isLoading } = useDoc(invoiceRef);
+  
+  const settingsRef = useMemo(() => {
+    if (!agencyId) return null;
+    return doc(firestore, `agencies/${agencyId}`);
+  }, [firestore, agencyId]);
+  const { data: settings } = useDoc(settingsRef);
+
+
+  if (isLoading || !invoice) {
     return (
       <div className="print-container">
-        <PageHeader title="Invoice Not Found" description="The requested invoice could not be found." />
-        <Button variant="outline" onClick={() => router.push('/invoices')}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Invoices
-        </Button>
+        <PageHeader title="Loading Invoice..." description="Please wait a moment." />
       </div>
     );
   }
 
   const getInvoiceNumber = (invoiceId: string) => {
-    if (!invoices) return '';
-    const sortedInvoices = [...invoices].sort((a, b) => new Date(a.invoiceDate).getTime() - new Date(b.invoiceDate).getTime());
-    const index = sortedInvoices.findIndex(i => i.id === invoiceId);
-    return `INV-${String(index + 1).padStart(4, '0')}`;
+    // This logic might need adjustment if you need a persistent invoice number
+    return `INV-${invoiceId.slice(0, 5).toUpperCase()}`;
   }
 
   const handlePrint = () => {
@@ -74,14 +83,13 @@ export default function InvoiceDetailPage() {
   };
   
   const handleEmail = () => {
-    // This is a placeholder. In a real app, this would trigger a backend service.
     toast({
       title: 'Email Sent (Simulated)',
       description: `Invoice ${getInvoiceNumber(invoice.id)} has been sent to the customer.`,
     });
   }
 
-  const subtotal = invoice.items.reduce((acc, item) => acc + item.amount, 0);
+  const subtotal = invoice.items.reduce((acc: number, item: any) => acc + item.amount, 0);
   const igstAmount = subtotal * (invoice.igst || 0) / 100;
   const cgstAmount = subtotal * (invoice.cgst || 0) / 100;
   const sgstAmount = subtotal * (invoice.sgst || 0) / 100;
@@ -106,7 +114,7 @@ export default function InvoiceDetailPage() {
   );
 
   const renderTemplate = () => {
-    const template = settings.template || 'modern';
+    const template = settings?.template || 'modern';
     switch (template) {
       case 'classic':
         return <ClassicTemplate />;
@@ -136,19 +144,19 @@ export default function InvoiceDetailPage() {
             </div>
             <div className="text-right">
               <h3 className="font-semibold text-muted-foreground mb-1">FROM</h3>
-              <p className="font-bold">{settings.companyName}</p>
-              <p className="text-sm text-muted-foreground">{settings.companyAddress}</p>
+              <p className="font-bold">{settings?.companyName}</p>
+              <p className="text-sm text-muted-foreground">{settings?.companyAddress}</p>
             </div>
           </div>
            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 text-left">
             <div>
                 <p className="text-sm text-muted-foreground">Invoice Date</p>
-                <p className="font-medium">{new Date(invoice.invoiceDate).toLocaleDateString()}</p>
+                <p className="font-medium">{invoice.invoiceDate.toDate().toLocaleDateString()}</p>
             </div>
             {invoice.dueDate &&
               <div>
                   <p className="text-sm text-muted-foreground">Due Date</p>
-                  <p className="font-medium">{new Date(invoice.dueDate).toLocaleDateString()}</p>
+                  <p className="font-medium">{invoice.dueDate.toDate().toLocaleDateString()}</p>
               </div>
             }
             <div className="sm:text-left">
@@ -170,7 +178,7 @@ export default function InvoiceDetailPage() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {invoice.items.map((item, index) => (
+                    {invoice.items.map((item: any, index: number) => (
                         <TableRow key={index} className="last:border-b-0">
                             <TableCell className="font-medium">{item.description}</TableCell>
                             <TableCell className="text-center">{item.quantity}</TableCell>
@@ -183,7 +191,7 @@ export default function InvoiceDetailPage() {
             <Separator className="my-6" />
             <div className="flex justify-between">
               <div>
-                {(settings.bankName || settings.qrCodeImage) && (
+                {(settings?.bankName || settings?.qrCodeImage) && (
                   <div>
                     <h3 className="font-semibold text-muted-foreground mb-2">Payment Details</h3>
                     <div className="flex items-start gap-4">
@@ -240,7 +248,7 @@ export default function InvoiceDetailPage() {
         <CardFooter className="p-0 mt-8">
            <div className="w-full pt-4 border-t text-center text-xs text-muted-foreground">
             <p className="font-semibold mb-1">Thank you for your business!</p>
-            <p>{settings.companyName} | {settings.companyEmail} | {settings.companyPhone}</p>
+            <p>{settings?.companyName} | {settings?.companyEmail} | {settings?.companyPhone}</p>
           </div>
         </CardFooter>
       </TemplateWrapper>
@@ -251,8 +259,8 @@ export default function InvoiceDetailPage() {
         <div className="border-b-4 border-primary pb-4 mb-6">
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-4xl font-bold text-primary">{settings.companyName}</h1>
-                    <p className="text-muted-foreground">{settings.companyAddress}</p>
+                    <h1 className="text-4xl font-bold text-primary">{settings?.companyName}</h1>
+                    <p className="text-muted-foreground">{settings?.companyAddress}</p>
                 </div>
                 <AppLogo />
             </div>
@@ -263,8 +271,8 @@ export default function InvoiceDetailPage() {
                 <p className="text-muted-foreground">#{getInvoiceNumber(invoice.id)}</p>
             </div>
             <div className="text-right">
-                <p><strong>Date:</strong> {new Date(invoice.invoiceDate).toLocaleDateString()}</p>
-                {invoice.dueDate && <p><strong>Due:</strong> {new Date(invoice.dueDate).toLocaleDateString()}</p>}
+                <p><strong>Date:</strong> {invoice.invoiceDate.toDate().toLocaleDateString()}</p>
+                {invoice.dueDate && <p><strong>Due:</strong> {invoice.dueDate.toDate().toLocaleDateString()}</p>}
             </div>
         </div>
         <div className="mb-8">
@@ -281,7 +289,7 @@ export default function InvoiceDetailPage() {
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {invoice.items.map((item, index) => (
+                {invoice.items.map((item: any, index: number) => (
                     <TableRow key={index}>
                         <TableCell>{item.description}</TableCell>
                         <TableCell className="text-center">{item.quantity}</TableCell>
@@ -317,8 +325,8 @@ export default function InvoiceDetailPage() {
             <AppLogo />
             <div>
                 <h3 className="font-semibold text-muted-foreground mb-1">From</h3>
-                <p className="font-bold">{settings.companyName}</p>
-                <p className="text-sm text-muted-foreground">{settings.companyAddress}</p>
+                <p className="font-bold">{settings?.companyName}</p>
+                <p className="text-sm text-muted-foreground">{settings?.companyAddress}</p>
             </div>
              <div>
                 <h3 className="font-semibold text-muted-foreground mb-1">To</h3>
@@ -336,12 +344,12 @@ export default function InvoiceDetailPage() {
                 </div>
                 <div>
                     <p className="text-sm text-muted-foreground">Date</p>
-                    <p className="font-medium">{new Date(invoice.invoiceDate).toLocaleDateString()}</p>
+                    <p className="font-medium">{invoice.invoiceDate.toDate().toLocaleDateString()}</p>
                 </div>
                 {invoice.dueDate && 
                     <div>
                         <p className="text-sm text-muted-foreground">Due Date</p>
-                        <p className="font-medium">{new Date(invoice.dueDate).toLocaleDateString()}</p>
+                        <p className="font-medium">{invoice.dueDate.toDate().toLocaleDateString()}</p>
                     </div>
                 }
             </div>
@@ -354,7 +362,7 @@ export default function InvoiceDetailPage() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {invoice.items.map((item, index) => (
+                    {invoice.items.map((item: any, index: number) => (
                         <TableRow key={index}>
                             <TableCell>
                                 <p className="font-medium">{item.description}</p>

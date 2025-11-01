@@ -1,10 +1,8 @@
-
 'use client';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { IndianRupee, Ticket, TrendingUp, Loader2, AlertCircle, Send, Briefcase, FileText, PlusCircle } from 'lucide-react';
-import { useData, type StoredInvoice } from '@/context/DataContext';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -12,13 +10,38 @@ import { PaymentReminderDialog } from '@/components/PaymentReminderDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import type { StoredInvoice } from '@/lib/schemas'
 
 export default function DashboardPage() {
-  const { tickets, invoices, bookings, isLoading } = useData();
-  const [selectedInvoice, setSelectedInvoice] = useState<StoredInvoice | null>(null);
+  const firestore = useFirestore();
+  const { user } = useAuth();
 
+  const ticketsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/air_tickets`);
+  }, [firestore, user]);
+  const { data: tickets, isLoading: ticketsLoading } = useCollection(ticketsQuery);
+
+  const invoicesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/invoices`);
+  }, [firestore, user]);
+  const { data: invoices, isLoading: invoicesLoading } = useCollection(invoicesQuery);
+
+  const bookingsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/bookings`);
+  }, [firestore, user]);
+  const { data: bookings, isLoading: bookingsLoading } = useCollection(bookingsQuery);
+  
+  const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null);
+
+  const isLoading = ticketsLoading || invoicesLoading || bookingsLoading;
 
   const kpiData = useMemo(() => {
+    if (!tickets) return [];
     const soldTickets = tickets.filter(t => t.status === 'sold' || (t.initialSeats && t.seats < t.initialSeats));
     const totalSales = soldTickets.reduce((acc, t) => {
         const seatsSold = (t.initialSeats || 0) - t.seats;
@@ -53,14 +76,15 @@ export default function DashboardPage() {
   }, [tickets]);
 
   const overdueInvoices = useMemo(() => {
+    if (!invoices) return [];
     return invoices
-        .filter(inv => inv.status === 'overdue' || (inv.status === 'partially-paid' && inv.dueDate && new Date(inv.dueDate) < new Date()))
-        .sort((a,b) => new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime());
+        .filter(inv => inv.status === 'overdue' || (inv.status === 'partially-paid' && inv.dueDate && inv.dueDate.toDate() < new Date()))
+        .sort((a,b) => a.dueDate.toDate().getTime() - b.dueDate.toDate().getTime());
   }, [invoices]);
   
-  const recentInvoices = useMemo(() => invoices.slice(0, 5), [invoices]);
-  const recentBookings = useMemo(() => bookings.slice(0, 5), [bookings]);
-  const recentTickets = useMemo(() => tickets.slice(0, 5), [tickets]);
+  const recentInvoices = useMemo(() => invoices?.slice(0, 5) || [], [invoices]);
+  const recentBookings = useMemo(() => bookings?.slice(0, 5) || [], [bookings]);
+  const recentTickets = useMemo(() => tickets?.slice(0, 5) || [], [tickets]);
 
 
   const calculateAmountDue = (invoice: StoredInvoice) => {
@@ -74,7 +98,8 @@ export default function DashboardPage() {
   }
   
   const getInvoiceNumber = (invoiceId: string) => {
-    const sortedInvoices = [...invoices].sort((a, b) => new Date(a.invoiceDate).getTime() - new Date(b.invoiceDate).getTime());
+    if (!invoices) return '';
+    const sortedInvoices = [...invoices].sort((a, b) => a.invoiceDate.toDate().getTime() - b.invoiceDate.toDate().getTime());
     const index = sortedInvoices.findIndex(i => i.id === invoiceId);
     return `INV-${String(index + 1).padStart(4, '0')}`;
   }
@@ -127,7 +152,7 @@ export default function DashboardPage() {
                                         <div className="text-right">
                                             <p className="font-bold text-destructive">₹{calculateAmountDue(invoice).toLocaleString('en-IN')}</p>
                                             <p className="text-xs text-muted-foreground">
-                                                Due {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'N/A'}
+                                                Due {invoice.dueDate ? invoice.dueDate.toDate().toLocaleDateString() : 'N/A'}
                                             </p>
                                         </div>
                                         <div className="ml-4">
@@ -207,7 +232,7 @@ export default function DashboardPage() {
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                        {recentBookings.map(booking => (
+                                        {recentBookings.map((booking: any) => (
                                             <TableRow key={booking.id}>
                                                 <TableCell>
                                                     <Link href={`/bookings/${booking.id}`} className="font-medium text-primary hover:underline">
@@ -215,7 +240,7 @@ export default function DashboardPage() {
                                                     </Link>
                                                 </TableCell>
                                                 <TableCell>{booking.passengers[0].name}</TableCell>
-                                                <TableCell>{new Date(booking.bookingDate).toLocaleDateString()}</TableCell>
+                                                <TableCell>{booking.bookingDate.toDate().toLocaleDateString()}</TableCell>
                                             </TableRow>
                                         ))}
                                         </TableBody>
@@ -271,5 +296,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    

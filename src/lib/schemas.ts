@@ -128,6 +128,7 @@ export const staffSchema = z.object({
 });
 
 export type StaffFormValues = z.infer<typeof staffSchema>;
+export type StoredUser = StaffFormValues & { id: string };
 
 export const expenseSchema = z.object({
   description: z.string().min(1, 'Description is required.'),
@@ -137,3 +138,10 @@ export const expenseSchema = z.object({
 });
 
 export type ExpenseFormValues = z.infer<typeof expenseSchema>;
+
+export type StoredCustomer = CustomerFormValues & { id: string };
+export type StoredSeriesTicket = SeriesTicketFormValues & { id: string; initialSeats?: number; createdAt: any; updatedAt: any; };
+export type StoredInvoice = InvoiceFormValues & { id: string };
+export type StoredInventoryItem = InventoryItemFormValues & { id: string };
+export type StoredBooking = BookingFormValues & { id: string; ticket: StoredSeriesTicket; bookingDate: any };
+export type StoredExpense = ExpenseFormValues & { id: string };

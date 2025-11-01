@@ -1,4 +1,3 @@
-
 'use client';
 
 import { PageHeader } from '@/components/page-header';
@@ -14,7 +13,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Loader2, Edit, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useData } from '@/context/DataContext';
+import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,14 +33,30 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
-
+import { collection, doc } from 'firebase/firestore';
+import { deleteDocumentNonBlocking } from '@/firebase';
 
 export default function GoodsPage() {
-  const { inventory, isLoading, deleteInventoryItem, currentUser } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
   const { toast } = useToast();
 
+  const goodsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/goods`);
+  }, [firestore, user]);
+  const { data: inventory, isLoading } = useCollection(goodsQuery);
+
+  const staffQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
+  }, [firestore, user]);
+  const { data: currentUser } = useDoc(staffQuery);
+
   const handleDelete = (id: string, name: string) => {
-    deleteInventoryItem(id);
+    if (!user) return;
+    const itemDoc = doc(firestore, `agencies/${user.uid}/goods`, id);
+    deleteDocumentNonBlocking(itemDoc);
     toast({
       title: "Item Deleted",
       description: `${name} has been removed from goods.`,

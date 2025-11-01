@@ -1,4 +1,3 @@
-
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,18 +7,20 @@ import { useRouter } from 'next/navigation';
 
 import { customerSchema, type CustomerFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
-import { useData } from '@/context/DataContext';
+import { useAuth, useFirestore, addDocumentNonBlocking } from '@/firebase';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { collection, serverTimestamp } from 'firebase/firestore';
 
 export default function AddCustomerPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addCustomer } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
   
   const form = useForm<CustomerFormValues>({
     resolver: zodResolver(customerSchema),
@@ -32,7 +33,16 @@ export default function AddCustomerPage() {
   });
 
   const onSubmit = (values: CustomerFormValues) => {
-    addCustomer(values);
+    if (!user) {
+        toast({ variant: 'destructive', title: 'You must be logged in' });
+        return;
+    }
+    const customersCollection = collection(firestore, `agencies/${user.uid}/customers`);
+    addDocumentNonBlocking(customersCollection, { 
+        ...values,
+        agencyId: user.uid,
+        createdAt: serverTimestamp(),
+    });
     toast({
       title: 'Customer Added',
       description: `Successfully added ${values.name}.`,

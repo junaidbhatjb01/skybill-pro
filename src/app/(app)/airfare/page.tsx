@@ -1,4 +1,3 @@
-
 'use client';
 
 import { PageHeader } from '@/components/page-header';
@@ -14,7 +13,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Eye, Loader2, Edit, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useData } from '@/context/DataContext';
+import { useAuth, useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -35,13 +34,31 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { useToast } from '@/hooks/use-toast';
+import { collection, doc } from 'firebase/firestore';
+import { deleteDocumentNonBlocking } from '@/firebase';
 
 export default function AirfarePage() {
-  const { tickets, isLoading, deleteTicket, currentUser } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
   const { toast } = useToast();
 
+  const ticketsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/air_tickets`);
+  }, [firestore, user]);
+
+  const { data: tickets, isLoading } = useCollection(ticketsQuery);
+  
+  const staffQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
+  }, [firestore, user]);
+  const { data: currentUser } = useDoc(staffQuery);
+
   const handleDelete = (id: string) => {
-    deleteTicket(id);
+    if (!user) return;
+    const ticketDoc = doc(firestore, `agencies/${user.uid}/air_tickets`, id);
+    deleteDocumentNonBlocking(ticketDoc);
     toast({
       title: 'Ticket Deleted',
       description: 'The ticket has been removed from your inventory.',
@@ -115,35 +132,37 @@ export default function AirfarePage() {
                             </Link>
                           </DropdownMenuItem>
                           {currentUser?.role === 'admin' && (
-                            <>
-                              <DropdownMenuItem>
+                          <>
+                            <DropdownMenuItem asChild>
+                              <Link href={`/airfare/edit/${encodeURIComponent(ticket.id)}`}>
                                 <Edit className="mr-2 h-4 w-4" />
                                 Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <div className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 text-destructive focus:text-destructive">
-                                    <Trash className="mr-2 h-4 w-4" />
-                                    <span>Delete</span>
-                                  </div>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                      This action cannot be undone. This will permanently delete this ticket.
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => handleDelete(ticket.id)}>
-                                      Continue
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            </>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <div className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 text-destructive focus:text-destructive">
+                                <Trash className="mr-2 h-4 w-4" />
+                                <span>Delete</span>
+                                </div>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete this ticket.
+                                </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDelete(ticket.id)}>
+                                    Continue
+                                </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                            </AlertDialog>
+                          </>
                           )}
                         </DropdownMenuContent>
                       </DropdownMenu>

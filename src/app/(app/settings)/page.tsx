@@ -6,9 +6,9 @@ import { useForm } from 'react-hook-form';
 import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload, MoreVertical, UserPlus, Trash2, Check, Palette } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 
-import { agencySettingsSchema, type AgencySettingsFormValues, staffSchema, type StaffFormValues } from '@/lib/schemas';
+import { agencySettingsSchema, type AgencySettingsFormValues, staffSchema, type StaffFormValues, type StoredUser } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
-import { useData, type StoredUser } from '@/context/DataContext';
+import { useData } from '@/context/DataContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,7 +10,7 @@ import { useEffect } from 'react';
 import { seriesTicketSchema, type SeriesTicketFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useData } from '@/context/DataContext';
+import { useAuth, useFirestore, addDocumentNonBlocking } from '@/firebase';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,11 +20,13 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
+import { collection, serverTimestamp } from 'firebase/firestore';
 
 export default function AddAirfareTicketPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addTicket } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
   
   const form = useForm<SeriesTicketFormValues>({
     resolver: zodResolver(seriesTicketSchema),
@@ -48,7 +49,17 @@ export default function AddAirfareTicketPage() {
   }, [costPrice, markup, form]);
 
   const onSubmit = (values: SeriesTicketFormValues) => {
-    addTicket(values);
+    if (!user) {
+        toast({ variant: 'destructive', title: 'You must be logged in' });
+        return;
+    }
+    const ticketsCollection = collection(firestore, `agencies/${user.uid}/air_tickets`);
+    addDocumentNonBlocking(ticketsCollection, { 
+        ...values,
+        agencyId: user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    });
     toast({
       title: 'Ticket Added',
       description: `Successfully added ticket #${values.ticketNumber}.`,

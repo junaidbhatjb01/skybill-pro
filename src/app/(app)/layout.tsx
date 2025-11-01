@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -42,9 +41,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { DataProvider, useData } from '@/context/DataContext';
+import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { doc } from 'firebase/firestore';
 
 const allNavItems = [
   { href: '/dashboard', icon: Home, label: 'Dashboard', adminOnly: false },
@@ -79,66 +79,72 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
   );
 }
 
-function AppLayoutContent({ children }: { children: React.ReactNode }) {
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { currentUser, logout, isLoading } = useData();
+  const { user: authUser, isUserLoading: isAuthLoading, auth } = useAuth();
   const { toast } = useToast();
-  
+  const firestore = useFirestore();
+
+  const userRoleQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return doc(firestore, `agencies/${authUser.uid}/staff_accounts/${authUser.uid}`);
+  }, [firestore, authUser]);
+
+  const { data: userWithRole, isLoading: isRoleLoading } = useDoc(userRoleQuery);
+
+  const isLoading = isAuthLoading || isRoleLoading;
+
   useEffect(() => {
-    if (!isLoading && !currentUser) {
+    if (!isLoading && !authUser) {
       router.push('/login');
     }
 
-    if (!isLoading && currentUser?.role === 'staff') {
-        const adminRoutes = [...allNavItems, ...allBottomNavItems]
-            .filter(item => item.adminOnly)
-            .map(item => item.href);
+    if (!isLoading && authUser && userWithRole) {
+        const isAdmin = userWithRole.role === 'admin';
+        if (!isAdmin) {
+            const adminRoutes = [...allNavItems, ...allBottomNavItems]
+                .filter(item => item.adminOnly)
+                .map(item => item.href);
 
-        if (adminRoutes.some(route => pathname.startsWith(route))) {
-            toast({
-                variant: 'destructive',
-                title: 'Access Denied',
-                description: 'You do not have permission to view this page.',
-            });
-            router.push('/dashboard');
+            if (adminRoutes.some(route => pathname.startsWith(route))) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Access Denied',
+                    description: 'You do not have permission to view this page.',
+                });
+                router.push('/dashboard');
+            }
         }
     }
-  }, [currentUser, isLoading, router, pathname, toast]);
+  }, [authUser, userWithRole, isLoading, router, pathname, toast]);
 
   const navItems = useMemo(() => {
-    if (currentUser?.role === 'admin') {
+    if (userWithRole?.role === 'admin') {
       return allNavItems;
     }
     return allNavItems.filter(item => !item.adminOnly);
-  }, [currentUser]);
+  }, [userWithRole]);
 
   const bottomNavItems = useMemo(() => {
-    if (currentUser?.role === 'admin') {
+    if (userWithRole?.role === 'admin') {
       return allBottomNavItems;
     }
     return allBottomNavItems.filter(item => !item.adminOnly);
-  }, [currentUser]);
+  }, [userWithRole]);
 
   const handleLogout = () => {
-    logout();
+    auth.signOut();
     router.push('/login');
   }
 
-  if (isLoading || !currentUser) {
+  if (isLoading || !authUser) {
     return (
         <div className="flex h-screen items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin" />
         </div>
     );
   }
-
-  const user = {
-    displayName: currentUser.name,
-    email: currentUser.email,
-    photoURL: 'https://picsum.photos/seed/1/100/100',
-  };
-
 
   return (
       <SidebarProvider>
@@ -164,12 +170,12 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="w-full justify-start items-center gap-2 p-2 h-auto">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={user.photoURL ?? "https://picsum.photos/seed/1/100/100"} alt={user.displayName ?? 'User'} />
-                      <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                      <AvatarImage src={authUser.photoURL ?? "https://picsum.photos/seed/1/100/100"} alt={authUser.displayName ?? 'User'} />
+                      <AvatarFallback>{authUser.email?.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div className="text-left hidden group-data-[state=expanded]:block">
-                      <p className="text-sm font-medium">{user.displayName ?? 'User'}</p>
-                      <p className="text-xs text-muted-foreground">{user.email}</p>
+                      <p className="text-sm font-medium">{authUser.displayName ?? 'User'}</p>
+                      <p className="text-xs text-muted-foreground">{authUser.email}</p>
                     </div>
                     <ChevronDown className="ml-auto h-4 w-4 hidden group-data-[state=expanded]:block" />
                   </Button>
@@ -177,14 +183,14 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                 <DropdownMenuContent className="w-56 mb-2" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">{user.displayName ?? 'User'}</p>
+                      <p className="text-sm font-medium leading-none">{authUser.displayName ?? 'User'}</p>
                       <p className="text-xs leading-none text-muted-foreground">
-                        {user.email}
+                        {authUser.email}
                       </p>
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  {currentUser.role === 'admin' && (
+                  {userWithRole?.role === 'admin' && (
                     <DropdownMenuItem asChild>
                       <Link href="/settings">
                         <Settings className="mr-2 h-4 w-4" />
@@ -217,13 +223,4 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         </SidebarInset>
       </SidebarProvider>
   );
-}
-
-
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <DataProvider>
-      <AppLayoutContent>{children}</AppLayoutContent>
-    </DataProvider>
-  )
 }

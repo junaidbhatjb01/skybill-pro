@@ -1,19 +1,32 @@
-
 'use client';
 
 import Link from 'next/link';
-import { useData } from '@/context/DataContext';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Eye, Loader2, MoreVertical, Briefcase } from 'lucide-react';
+import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 
 export default function BookingsPage() {
-  const { bookings, tickets, isLoading } = useData();
+  const firestore = useFirestore();
+  const { user } = useAuth();
 
-  const getTicketById = (id: string) => tickets.find(t => t.id === id);
+  const bookingsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/bookings`);
+  }, [firestore, user]);
+  const { data: bookings, isLoading } = useCollection(bookingsQuery);
+
+  const ticketsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `agencies/${user.uid}/air_tickets`);
+  }, [firestore, user]);
+  const { data: tickets } = useCollection(ticketsQuery);
+
+  const getTicketById = (id: string) => tickets?.find(t => t.id === id);
 
   return (
     <div>
@@ -42,7 +55,7 @@ export default function BookingsPage() {
                   </TableCell>
                 </TableRow>
               ) : bookings && bookings.length > 0 ? (
-                bookings.map(booking => {
+                bookings.map((booking: any) => {
                   const ticket = getTicketById(booking.ticketId);
                   return (
                     <TableRow key={booking.id}>
@@ -54,7 +67,7 @@ export default function BookingsPage() {
                       <TableCell>{ticket?.airline || 'N/A'}</TableCell>
                       <TableCell>{ticket?.sector || 'N/A'}</TableCell>
                       <TableCell>{booking.passengers[0]?.name || 'N/A'}</TableCell>
-                      <TableCell>{new Date(booking.bookingDate).toLocaleDateString()}</TableCell>
+                      <TableCell>{new Date(booking.bookingDate.toDate()).toLocaleDateString()}</TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
