@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -34,7 +35,7 @@ export default function BookingDetailPage() {
 
   // We need to fetch the ticket separately
   const ticketRef = useMemo(() => {
-    if (!booking?.ticketId) return null;
+    if (!booking?.ticketId || !agencyId) return null;
     return doc(firestore, `agencies/${agencyId}/air_tickets/${booking.ticketId}`);
   }, [firestore, agencyId, booking?.ticketId]);
 
@@ -204,3 +205,5 @@ export default function BookingDetailPage() {
     </div>
   );
 }
+
+    
