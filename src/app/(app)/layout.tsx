@@ -25,7 +25,6 @@ import {
   ChevronDown,
   Package,
   Briefcase,
-  Loader2,
 } from 'lucide-react';
 import { AppLogo } from '@/components/app-logo';
 import { usePathname, useRouter } from 'next/navigation';
@@ -46,7 +45,6 @@ import { CustomerProvider } from '@/context/CustomerContext';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { InventoryProvider } from '@/context/InventoryContext';
 import { BookingProvider } from '@/context/BookingContext';
-import { useEffect, useState } from 'react';
 
 const navItems = [
   { href: '/dashboard', icon: Home, label: 'Dashboard' },
