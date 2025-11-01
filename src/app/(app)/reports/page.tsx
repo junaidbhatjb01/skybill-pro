@@ -1,10 +1,104 @@
+
+'use client';
+
+import { useState, useMemo } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, File as FileIcon, BarChart2 } from 'lucide-react';
+import { Download, File as FileIcon, BarChart2, Loader2 } from 'lucide-react';
+import { useSeries } from '@/context/SeriesContext';
+import { useExpenses } from '@/context/ExpenseContext';
+import { endOfDay, startOfDay, startOfMonth, endOfMonth, startOfYear, endOfYear, subDays, subMonths, subYears, format } from 'date-fns';
+
+type ReportType = 'daily' | 'monthly' | 'yearly' | 'custom';
+type ReportData = {
+  totalSales: number;
+  totalCost: number;
+  totalExpenses: number;
+  totalProfit: number;
+  period: string;
+} | null;
 
 export default function ReportsPage() {
+  const { tickets } = useSeries();
+  const { expenses } = useExpenses();
+
+  const [reportType, setReportType] = useState<ReportType>('monthly');
+  const [reportData, setReportData] = useState<ReportData>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const generateReport = () => {
+    setIsLoading(true);
+    setReportData(null);
+
+    const now = new Date();
+    let startDate: Date;
+    let endDate: Date;
+    let period: string;
+
+    switch (reportType) {
+      case 'daily':
+        startDate = startOfDay(now);
+        endDate = endOfDay(now);
+        period = format(now, 'do MMMM yyyy');
+        break;
+      case 'monthly':
+        startDate = startOfMonth(now);
+        endDate = endOfMonth(now);
+        period = format(now, 'MMMM yyyy');
+        break;
+      case 'yearly':
+        startDate = startOfYear(now);
+        endDate = endOfYear(now);
+        period = format(now, 'yyyy');
+        break;
+      default:
+        // Default to monthly if something goes wrong
+        startDate = startOfMonth(now);
+        endDate = endOfMonth(now);
+        period = format(now, 'MMMM yyyy');
+    }
+
+    const relevantTickets = tickets.filter(t => {
+      const updatedAt = new Date(t.updatedAt);
+      return (t.status === 'sold' || (t.initialSeats && t.seats < t.initialSeats)) && updatedAt >= startDate && updatedAt <= endDate;
+    });
+    
+    const relevantExpenses = expenses.filter(e => {
+        const expenseDate = new Date(e.expenseDate);
+        return expenseDate >= startDate && expenseDate <= endDate;
+    });
+
+    let totalSales = 0;
+    let totalCost = 0;
+    
+    relevantTickets.forEach(ticket => {
+        const soldDate = new Date(ticket.updatedAt);
+        if (soldDate >= startDate && soldDate <= endDate) {
+            const seatsSoldInPeriod = (ticket.initialSeats || 0) - ticket.seats; // simplified assumption
+            totalSales += seatsSoldInPeriod * ticket.sellingPrice;
+            totalCost += seatsSoldInPeriod * ticket.costPrice;
+        }
+    });
+
+    const totalExpenses = relevantExpenses.reduce((acc, curr) => acc + curr.amount, 0);
+    const totalProfit = totalSales - totalCost - totalExpenses;
+    
+    // Simulate loading time
+    setTimeout(() => {
+        setReportData({
+            totalSales,
+            totalCost,
+            totalExpenses,
+            totalProfit,
+            period,
+        });
+        setIsLoading(false);
+    }, 1000);
+  };
+  
+
   return (
     <div>
       <PageHeader title="Reports" description="Generate and export sales and profit/loss reports." />
@@ -12,11 +106,11 @@ export default function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Generate Report</CardTitle>
-            <CardDescription>Select a report type and time range.</CardDescription>
+            <CardDescription>Select a report type to generate a summary.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col sm:flex-row items-center gap-4">
-              <Select>
+              <Select onValueChange={(value: ReportType) => setReportType(value)} defaultValue={reportType}>
                 <SelectTrigger className="w-full sm:w-[180px]">
                   <SelectValue placeholder="Report Type" />
                 </SelectTrigger>
@@ -26,7 +120,10 @@ export default function ReportsPage() {
                   <SelectItem value="yearly">Yearly</SelectItem>
                 </SelectContent>
               </Select>
-              <Button>Generate</Button>
+              <Button onClick={generateReport} disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                Generate
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -34,19 +131,49 @@ export default function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Profit/Loss Summary</CardTitle>
-            <CardDescription>Report for: [Selected Period]</CardDescription>
+            <CardDescription>
+                {reportData ? `Report for: ${reportData.period}` : 'Generate a report to see the summary'}
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col items-center justify-center h-48 border-2 border-dashed rounded-lg">
-              <BarChart2 className="h-12 w-12 text-muted-foreground" />
-              <p className="mt-4 text-muted-foreground">Generate a report to see summary</p>
-            </div>
+            {isLoading ? (
+                 <div className="flex flex-col items-center justify-center h-48 border-2 border-dashed rounded-lg">
+                    <Loader2 className="h-12 w-12 text-muted-foreground animate-spin" />
+                    <p className="mt-4 text-muted-foreground">Generating your report...</p>
+                </div>
+            ) : reportData ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-center">
+                    <div className="p-4 bg-muted/50 rounded-lg">
+                        <p className="text-sm text-muted-foreground">Total Sales</p>
+                        <p className="text-2xl font-bold">₹{reportData.totalSales.toLocaleString('en-IN')}</p>
+                    </div>
+                    <div className="p-4 bg-muted/50 rounded-lg">
+                        <p className="text-sm text-muted-foreground">Total Expenses</p>
+                        <p className="text-2xl font-bold">₹{reportData.totalExpenses.toLocaleString('en-IN')}</p>
+                    </div>
+                     <div className="p-4 bg-muted/50 rounded-lg">
+                        <p className="text-sm text-muted-foreground">Gross Profit (Sales - Cost)</p>
+                        <p className="text-2xl font-bold">₹{(reportData.totalSales - reportData.totalCost).toLocaleString('en-IN')}</p>
+                    </div>
+                    <div className="p-4 rounded-lg bg-card border">
+                        <p className="text-sm text-muted-foreground">Net Profit/Loss</p>
+                        <p className={`text-2xl font-bold ${reportData.totalProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                            ₹{reportData.totalProfit.toLocaleString('en-IN')}
+                        </p>
+                    </div>
+                </div>
+            ) : (
+                <div className="flex flex-col items-center justify-center h-48 border-2 border-dashed rounded-lg">
+                    <BarChart2 className="h-12 w-12 text-muted-foreground" />
+                    <p className="mt-4 text-muted-foreground">Your report summary will appear here</p>
+                </div>
+            )}
             <div className="mt-6 flex justify-end gap-2">
-              <Button variant="outline">
+              <Button variant="outline" disabled={!reportData}>
                 <FileIcon className="mr-2 h-4 w-4" />
                 Export as PDF
               </Button>
-              <Button variant="outline">
+              <Button variant="outline" disabled={!reportData}>
                 <Download className="mr-2 h-4 w-4" />
                 Export as Excel
               </Button>
