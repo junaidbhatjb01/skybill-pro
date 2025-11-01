@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle, MoreVertical, Eye, Loader2 } from 'lucide-react';
+import { PlusCircle, MoreVertical, Eye, Loader2, Edit, Trash } from 'lucide-react';
 import Link from 'next/link';
 import { useSeries } from '@/context/SeriesContext';
 import { Badge } from '@/components/ui/badge';
@@ -19,11 +19,14 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useUsers } from '@/context/UserContext';
 
 export default function AirfarePage() {
   const { tickets, isLoading } = useSeries();
+  const { currentUser } = useUsers();
 
   return (
     <div>
@@ -91,8 +94,19 @@ export default function AirfarePage() {
                               View
                             </Link>
                           </DropdownMenuItem>
-                          <DropdownMenuItem>Edit</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                          {currentUser?.role === 'admin' && (
+                            <>
+                              <DropdownMenuItem>
+                                <Edit className="mr-2 h-4 w-4" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                <Trash className="mr-2 h-4 w-4" />
+                                Delete
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>

@@ -14,6 +14,7 @@ import Image from 'next/image';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
+import { useUsers } from '@/context/UserContext';
 
 export default function TicketDetailPage() {
   const router = useRouter();
@@ -21,6 +22,7 @@ export default function TicketDetailPage() {
   const { toast } = useToast();
   const { tickets } = useSeries();
   const { settings } = useSettings();
+  const { currentUser } = useUsers();
   
   const id = decodeURIComponent(params.id as string);
   const ticket = tickets.find(t => t.id === id);
@@ -112,8 +114,12 @@ export default function TicketDetailPage() {
             <Button variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4" />Print</Button>
             <Button variant="outline" onClick={handleDownload}><Download className="mr-2 h-4 w-4" />Download</Button>
             <Button variant="outline" onClick={handleShare}><Share2 className="mr-2 h-4 w-4" />Share</Button>
-             <Button><Edit className="mr-2 h-4 w-4" />Edit</Button>
-             <Button variant="destructive"><Trash className="mr-2 h-4 w-4" />Delete</Button>
+            {currentUser?.role === 'admin' && (
+              <>
+                <Button><Edit className="mr-2 h-4 w-4" />Edit</Button>
+                <Button variant="destructive"><Trash className="mr-2 h-4 w-4" />Delete</Button>
+              </>
+            )}
         </div>
       </PageHeader>
       

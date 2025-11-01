@@ -11,18 +11,21 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle, MoreVertical, Loader2 } from 'lucide-react';
+import { PlusCircle, MoreVertical, Loader2, Edit, Trash } from 'lucide-react';
 import Link from 'next/link';
 import { useCustomers } from '@/context/CustomerContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useUsers } from '@/context/UserContext';
 
 export default function CustomersPage() {
   const { customers, isLoading } = useCustomers();
+  const { currentUser } = useUsers();
 
   return (
     <div>
@@ -71,8 +74,20 @@ export default function CustomersPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>Edit</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                          {currentUser?.role === 'admin' && (
+                            <>
+                              <DropdownMenuItem>
+                                <Edit className="mr-2 h-4 w-4" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                <Trash className="mr-2 h-4 w-4" />
+                                Delete
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                           {currentUser?.role !== 'admin' && <DropdownMenuItem disabled>No actions available</DropdownMenuItem>}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
