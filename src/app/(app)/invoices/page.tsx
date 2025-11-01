@@ -1,3 +1,4 @@
+
 'use client';
 
 import { PageHeader } from '@/components/page-header';
@@ -13,7 +14,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Eye, Loader2, Edit, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useAuth, useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
+import { useData } from '@/context/DataContext';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -35,36 +36,18 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { collection, doc } from 'firebase/firestore';
-import { deleteDocumentNonBlocking } from '@/firebase';
 import type { InvoiceFormValues } from '@/lib/schemas';
 
 export default function InvoicesPage() {
-  const firestore = useFirestore();
-  const { user } = useAuth();
+  const { invoices, deleteInvoice, isLoading, currentUser } = useData();
   const { toast } = useToast();
-
-  const invoicesQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, `agencies/${user.uid}/invoices`);
-  }, [firestore, user]);
-  const { data: invoices, isLoading } = useCollection(invoicesQuery);
-
-  const staffQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return doc(firestore, `agencies/${user.uid}`);
-  }, [firestore, user]);
-  const { data: agencyUser } = useDoc(staffQuery);
-  const currentUserIsAdmin = agencyUser?.role === 'admin';
 
   const getInvoiceNumber = (invoiceId: string, index: number) => {
     return `INV-${String(index + 1).padStart(4, '0')}`
   }
 
   const handleDelete = (id: string, invNumber: string) => {
-    if (!user) return;
-    const invoiceDoc = doc(firestore, `agencies/${user.uid}/invoices`, id);
-    deleteDocumentNonBlocking(invoiceDoc);
+    deleteInvoice(id);
     toast({
         title: "Invoice Deleted",
         description: `Invoice ${invNumber} has been deleted.`
@@ -129,7 +112,7 @@ export default function InvoicesPage() {
                     <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
                   </TableCell>
                 </TableRow>
-              ) : invoices && invoices.length > 0 ? (
+              ) : invoices.length > 0 ? (
                 invoices.map((invoice, index) => {
                   const invNumber = getInvoiceNumber(invoice.id, index);
                   return (
@@ -140,7 +123,7 @@ export default function InvoicesPage() {
                       </Link>
                     </TableCell>
                     <TableCell>{invoice.customer}</TableCell>
-                    <TableCell>{invoice.invoiceDate.toDate().toLocaleDateString()}</TableCell>
+                    <TableCell>{new Date(invoice.invoiceDate).toLocaleDateString()}</TableCell>
                     <TableCell className="text-right">
                       ₹{calculateTotal(invoice).toLocaleString('en-IN')}
                     </TableCell>
@@ -166,7 +149,7 @@ export default function InvoicesPage() {
                               View
                             </Link>
                           </DropdownMenuItem>
-                          {currentUserIsAdmin && (
+                          {currentUser?.role === 'admin' && (
                             <>
                                 <DropdownMenuItem>
                                     <Edit className="mr-2 h-4 w-4" />

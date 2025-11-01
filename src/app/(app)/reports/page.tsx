@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -6,9 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Download, File as FileIcon, BarChart2, Loader2 } from 'lucide-react';
-import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { endOfDay, startOfDay, startOfMonth, endOfMonth, startOfYear, endOfYear, format } from 'date-fns';
-import { collection } from 'firebase/firestore';
+import { useData } from '@/context/DataContext';
 
 type ReportType = 'daily' | 'monthly' | 'yearly' | 'custom';
 type ReportData = {
@@ -20,26 +20,7 @@ type ReportData = {
 } | null;
 
 export default function ReportsPage() {
-  const firestore = useFirestore();
-  const { user } = useAuth();
-
-  const bookingsQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, `agencies/${user.uid}/bookings`);
-  }, [firestore, user]);
-  const { data: bookings } = useCollection(bookingsQuery);
-  
-  const ticketsQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, `agencies/${user.uid}/air_tickets`);
-  }, [firestore, user]);
-  const { data: tickets } = useCollection(ticketsQuery);
-
-  const expensesQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, `agencies/${user.uid}/expenses`);
-  }, [firestore, user]);
-  const { data: expenses } = useCollection(expensesQuery);
+  const { bookings, tickets, expenses } = useData();
 
   const [reportType, setReportType] = useState<ReportType>('monthly');
   const [reportData, setReportData] = useState<ReportData>(null);
@@ -77,12 +58,12 @@ export default function ReportsPage() {
     }
 
     const relevantBookings = bookings?.filter(b => {
-        const bookingDate = b.bookingDate.toDate();
+        const bookingDate = new Date(b.bookingDate);
         return bookingDate >= startDate && bookingDate <= endDate;
     }) || [];
     
     const relevantExpenses = expenses?.filter(e => {
-        const expenseDate = e.expenseDate.toDate();
+        const expenseDate = new Date(e.expenseDate);
         return expenseDate >= startDate && expenseDate <= endDate;
     }) || [];
 

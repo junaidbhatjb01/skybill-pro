@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -41,7 +42,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { useAuth, useUser } from '@/firebase';
+import { useData } from '@/context/DataContext';
 import { useEffect } from 'react';
 
 const navItems = [
@@ -79,21 +80,20 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { user: authUser, isUserLoading } = useUser();
-  const auth = useAuth();
+  const { currentUser, isLoading, logout } = useData();
 
   useEffect(() => {
-    if (!isUserLoading && !authUser) {
+    if (!isLoading && !currentUser) {
       router.push('/login');
     }
-  }, [authUser, isUserLoading, router]);
+  }, [currentUser, isLoading, router]);
 
   const handleLogout = () => {
-    auth.signOut();
+    logout();
     router.push('/login');
   }
 
-  if (isUserLoading || !authUser) {
+  if (isLoading || !currentUser) {
     return (
         <div className="flex h-screen items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin" />
@@ -125,12 +125,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="w-full justify-start items-center gap-2 p-2 h-auto">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={authUser.photoURL ?? "https://picsum.photos/seed/1/100/100"} alt={authUser.displayName ?? 'User'} />
-                      <AvatarFallback>{authUser.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                      <AvatarImage src={"https://picsum.photos/seed/1/100/100"} alt={currentUser.name} />
+                      <AvatarFallback>{currentUser.email?.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div className="text-left hidden group-data-[state=expanded]:block">
-                      <p className="text-sm font-medium">{authUser.displayName ?? 'User'}</p>
-                      <p className="text-xs text-muted-foreground">{authUser.email}</p>
+                      <p className="text-sm font-medium">{currentUser.name}</p>
+                      <p className="text-xs text-muted-foreground">{currentUser.email}</p>
                     </div>
                     <ChevronDown className="ml-auto h-4 w-4 hidden group-data-[state=expanded]:block" />
                   </Button>
@@ -138,9 +138,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <DropdownMenuContent className="w-56 mb-2" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">{authUser.displayName ?? 'User'}</p>
+                      <p className="text-sm font-medium leading-none">{currentUser.name}</p>
                       <p className="text-xs leading-none text-muted-foreground">
-                        {authUser.email}
+                        {currentUser.email}
                       </p>
                     </div>
                   </DropdownMenuLabel>

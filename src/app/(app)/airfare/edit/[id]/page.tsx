@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -5,12 +6,12 @@ import { useForm } from 'react-hook-form';
 import { CalendarIcon, Loader2, Save } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { format } from 'date-fns';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 
-import { seriesTicketSchema, type SeriesTicketFormValues } from '@/lib/schemas';
+import { seriesTicketSchema, type SeriesTicketFormValues, StoredSeriesTicket } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useAuth, useFirestore, useDoc, setDocumentNonBlocking, useMemoFirebase } from '@/firebase';
+import { useData } from '@/context/DataContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,24 +21,15 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { doc, serverTimestamp } from 'firebase/firestore';
 
 export default function EditAirfareTicketPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user } = useAuth();
+  const { tickets, updateTicket, isLoading } = useData();
   
   const id = decodeURIComponent(params.id as string);
-  const agencyId = user?.uid;
-
-  const ticketRef = useMemoFirebase(() => {
-    if (!agencyId || !id) return null;
-    return doc(firestore, `agencies/${agencyId}/air_tickets/${id}`);
-  }, [firestore, agencyId, id]);
-
-  const { data: ticket, isLoading } = useDoc(ticketRef);
+  const ticket = tickets.find((t) => t.id === id);
 
   const form = useForm<SeriesTicketFormValues>({
     resolver: zodResolver(seriesTicketSchema),
@@ -50,7 +42,7 @@ export default function EditAirfareTicketPage() {
     if (ticket) {
       form.reset({
         ...ticket,
-        purchaseDate: ticket.purchaseDate.toDate(),
+        purchaseDate: new Date(ticket.purchaseDate),
       });
     }
   }, [ticket, form]);
@@ -61,12 +53,9 @@ export default function EditAirfareTicketPage() {
   }, [costPrice, markup, form]);
 
   const onSubmit = (values: SeriesTicketFormValues) => {
-    if (!ticketRef) return;
+    if (!ticket) return;
     
-    setDocumentNonBlocking(ticketRef, {
-        ...values,
-        updatedAt: serverTimestamp(),
-    }, { merge: true });
+    updateTicket(ticket.id, values);
 
     toast({
       title: 'Ticket Updated',
@@ -198,7 +187,7 @@ export default function EditAirfareTicketPage() {
                             </FormControl>
                           </PopoverTrigger>
                           <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                            <Calendar mode="single" selected={field.value as Date} onSelect={field.onChange} initialFocus />
                           </PopoverContent>
                         </Popover>
                         <FormMessage />

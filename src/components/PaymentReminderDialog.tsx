@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -10,12 +11,10 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import type { StoredInvoice } from '@/lib/schemas';
-import { doc } from 'firebase/firestore';
+import { useData } from '@/context/DataContext';
 
 interface PaymentReminderDialogProps {
-  invoice: any; // Using any because StoredInvoice has Timestamp which is not serializable
+  invoice: any; 
   invoiceNumber: string;
   amountDue: number;
   open: boolean;
@@ -30,14 +29,7 @@ export function PaymentReminderDialog({
   onOpenChange,
 }: PaymentReminderDialogProps) {
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user } = useAuth();
-  
-  const settingsRef = useMemoFirebase(() => {
-    if (!user) return null;
-    return doc(firestore, `agencies/${user.uid}`);
-  }, [firestore, user]);
-  const { data: settings } = useDoc(settingsRef);
+  const { settings } = useData();
 
 
   const handleSendReminder = () => {
@@ -62,7 +54,7 @@ export function PaymentReminderDialog({
         <div className="my-4 p-4 bg-muted rounded-md text-sm">
           <p className="font-semibold">Reminder Details:</p>
           <p><strong>Amount Due:</strong> <span className="font-bold text-destructive">₹{amountDue.toLocaleString('en-IN')}</span></p>
-          <p><strong>Due Date:</strong> {invoice.dueDate ? invoice.dueDate.toDate().toLocaleDateString() : 'N/A'}</p>
+          <p><strong>Due Date:</strong> {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'N/A'}</p>
           <br/>
           <p className="text-xs text-muted-foreground">
             A standard reminder email will be sent from {settings?.companyEmail || 'your company email'}.

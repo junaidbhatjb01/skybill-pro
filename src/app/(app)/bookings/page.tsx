@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -7,24 +8,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Eye, Loader2, MoreVertical, Briefcase } from 'lucide-react';
-import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useData } from '@/context/DataContext';
 
 export default function BookingsPage() {
-  const firestore = useFirestore();
-  const { user } = useAuth();
-
-  const bookingsQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, `agencies/${user.uid}/bookings`);
-  }, [firestore, user]);
-  const { data: bookings, isLoading } = useCollection(bookingsQuery);
-
-  const ticketsQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, `agencies/${user.uid}/air_tickets`);
-  }, [firestore, user]);
-  const { data: tickets } = useCollection(ticketsQuery);
+  const { bookings, tickets, isLoading } = useData();
 
   const getTicketById = (id: string) => tickets?.find(t => t.id === id);
 
@@ -54,7 +41,7 @@ export default function BookingsPage() {
                     <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
                   </TableCell>
                 </TableRow>
-              ) : bookings && bookings.length > 0 ? (
+              ) : bookings.length > 0 ? (
                 bookings.map((booking: any) => {
                   const ticket = getTicketById(booking.ticketId);
                   return (
@@ -67,7 +54,7 @@ export default function BookingsPage() {
                       <TableCell>{ticket?.airline || 'N/A'}</TableCell>
                       <TableCell>{ticket?.sector || 'N/A'}</TableCell>
                       <TableCell>{booking.passengers[0]?.name || 'N/A'}</TableCell>
-                      <TableCell>{new Date(booking.bookingDate.toDate()).toLocaleDateString()}</TableCell>
+                      <TableCell>{new Date(booking.bookingDate).toLocaleDateString()}</TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>

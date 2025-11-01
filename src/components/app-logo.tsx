@@ -1,21 +1,13 @@
+
 'use client';
 
 import { Plane } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
-import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useData } from '@/context/DataContext';
 
 export function AppLogo({ className }: { className?: string }) {
-  const firestore = useFirestore();
-  const { user } = useAuth();
-  
-  const agencyRef = useMemoFirebase(() => {
-    if (!user) return null;
-    return doc(firestore, 'agencies', user.uid);
-  }, [firestore, user]);
-  
-  const { data: settings } = useDoc(agencyRef);
+  const { settings } = useData();
 
   const logo = settings?.logo;
   const companyName = settings?.companyName || 'SkyBill Pro';

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -5,8 +6,9 @@ import { useForm } from 'react-hook-form';
 import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload, MoreVertical, UserPlus, Trash2, Check, Palette } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 
-import { agencySettingsSchema, type AgencySettingsFormValues, staffSchema, type StaffFormValues } from '@/lib/schemas';
+import { agencySettingsSchema, type AgencySettingsFormValues, staffSchema, type StaffFormValues, type StoredUser } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
+import { useData } from '@/context/DataContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -47,8 +49,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { useAuth, useCollection, useDoc, useFirestore, useMemoFirebase, setDocumentNonBlocking, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, doc, serverTimestamp } from 'firebase/firestore';
 
 export type ThemeName = 'forest' | 'ocean' | 'sunset' | 'midnight';
 export type TemplateName = 'modern' | 'classic' | 'creative';
@@ -69,23 +69,31 @@ const templates: { name: TemplateName, label: string, description: string }[] = 
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user } = useAuth();
-  const agencyId = user?.uid;
+  const { 
+    settings, 
+    setSettings, 
+    backupAllData, 
+    restoreAllData, 
+    users, 
+    addUser, 
+    updateUser, 
+    deleteUser, 
+    isLoading: isUsersLoading 
+  } = useData();
 
-  const agencyRef = useMemoFirebase(() => agencyId ? doc(firestore, 'agencies', agencyId) : null, [firestore, agencyId]);
-  const { data: settings, isLoading: isSettingsLoading } = useDoc(agencyRef);
-  
-  const staffQuery = useMemoFirebase(() => agencyId ? collection(firestore, `agencies/${agencyId}/staff_accounts`) : null, [firestore, agencyId]);
-  const { data: staff, isLoading: isStaffLoading } = useCollection(staffQuery);
-
+  const [staff, setStaff] = useState<StoredUser[]>([]);
   const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
+  const [editingSalary, setEditingSalary] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setStaff(users.filter(u => u.role !== 'admin'));
+  }, [users]);
 
   const restoreInputRef = React.useRef<HTMLInputElement>(null);
 
   const settingsForm = useForm<AgencySettingsFormValues>({
     resolver: zodResolver(agencySettingsSchema),
-    defaultValues: settings || {},
+    defaultValues: settings,
   });
   
   const staffForm = useForm<StaffFormValues>({
@@ -98,15 +106,14 @@ export default function SettingsPage() {
     },
   });
 
+
   React.useEffect(() => {
-    if (settings) {
-      settingsForm.reset(settings);
-    }
+    settingsForm.reset(settings);
   }, [settings, settingsForm]);
   
+
   const onSettingsSubmit = (values: AgencySettingsFormValues) => {
-    if (!agencyRef) return;
-    setDocumentNonBlocking(agencyRef, values, { merge: true });
+    setSettings(values);
     toast({
       title: 'Settings Saved',
       description: 'Your changes have been saved successfully.',
@@ -114,32 +121,51 @@ export default function SettingsPage() {
   };
 
   const onStaffSubmit = async (values: StaffFormValues) => {
-    if (!agencyId) return;
-    const staffCollection = collection(firestore, `agencies/${agencyId}/staff_accounts`);
-    // This is a simplified version. In a real app you would create a Firebase Auth user
-    // and then create a document in Firestore with the same UID.
-    addDocumentNonBlocking(staffCollection, {
-      ...values,
-      agencyId: agencyId,
-      createdAt: serverTimestamp(),
-    });
+    addUser(values);
+      
     toast({
         title: "Staff Added",
         description: `${values.name} has been added as ${values.role}.`,
     });
+
     setIsAddStaffDialogOpen(false);
     staffForm.reset();
   };
 
+  const handleSalaryChange = (userId: string, value: string) => {
+    setEditingSalary(prev => ({...prev, [userId]: value}));
+  }
+
+  const handleSaveSalary = (userId: string) => {
+    const salary = parseFloat(editingSalary[userId]);
+    if (!isNaN(salary)) {
+      updateUser(userId, { salary });
+      toast({
+        title: 'Salary Updated',
+        description: `Salary has been updated for the staff member.`,
+      });
+      setEditingSalary(prev => {
+        const newState = {...prev};
+        delete newState[userId];
+        return newState;
+      });
+    } else {
+       toast({
+        variant: 'destructive',
+        title: 'Invalid Salary',
+        description: `Please enter a valid number for the salary.`,
+      });
+    }
+  }
+
   const handleDeleteStaff = (userId: string, name: string) => {
-    if (!agencyId) return;
-    const staffDoc = doc(firestore, `agencies/${agencyId}/staff_accounts`, userId);
-    deleteDocumentNonBlocking(staffDoc);
+    deleteUser(userId);
     toast({
         title: "Staff Member Removed",
         description: `${name} has been removed.`,
     });
   };
+
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, fieldName: 'logo' | 'qrCodeImage') => {
     const file = event.target.files?.[0];
@@ -157,9 +183,50 @@ export default function SettingsPage() {
   const currentTheme = settingsForm.watch('theme');
   const currentTemplate = settingsForm.watch('template');
 
-  if (isSettingsLoading) {
-    return <div>Loading settings...</div>
-  }
+
+  const handleBackup = () => {
+    const allData = backupAllData();
+    
+    const blob = new Blob([JSON.stringify(allData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `skybill-backup-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    toast({
+      title: 'Backup Successful',
+      description: 'Your data has been exported successfully.',
+    });
+  };
+
+  const handleRestore = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const restored = JSON.parse(e.target?.result as string);
+          restoreAllData(restored);
+          toast({
+            title: 'Restore Successful',
+            description: 'Your data has been restored. The page will now reload.',
+          });
+          setTimeout(() => window.location.reload(), 2000);
+        } catch (error: any) {
+          toast({
+            variant: 'destructive',
+            title: 'Restore Failed',
+            description: error.message || 'There was an error restoring your data.',
+          });
+        }
+      };
+      reader.readAsText(file);
+    }
+  };
 
   return (
     <div>
@@ -457,13 +524,13 @@ export default function SettingsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                   {isStaffLoading ? (
+                   {isUsersLoading ? (
                     <TableRow>
                       <TableCell colSpan={4} className="h-24 text-center">
                         <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
                       </TableCell>
                     </TableRow>
-                  ) : staff && staff.length > 0 ? (
+                  ) : staff.length > 0 ? (
                     staff.map((member) => (
                       <TableRow key={member.id}>
                         <TableCell>{member.name}</TableCell>
@@ -516,12 +583,54 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
           
+          <Card className="mt-6">
+            <CardHeader>
+                <CardTitle>Manage Salaries</CardTitle>
+                <CardDescription>Set and update monthly salaries for your staff.</CardDescription>
+            </CardHeader>
+            <CardContent>
+               <div className="space-y-4">
+                  {isUsersLoading ? (
+                     <div className="flex justify-center items-center h-24">
+                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                      </div>
+                  ) : staff.length > 0 ? (
+                    staff.map((member) => (
+                      <div key={member.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                        <div>
+                          <p className="font-medium">{member.name}</p>
+                          <p className="text-sm text-muted-foreground">{member.email}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                           <Input 
+                            type="number"
+                            placeholder="Enter salary"
+                            className="w-32"
+                            value={editingSalary[member.id] ?? member.salary ?? ''}
+                            onChange={(e) => handleSalaryChange(member.id, e.target.value)}
+                           />
+                           <Button 
+                              size="sm" 
+                              onClick={() => handleSaveSalary(member.id)}
+                              disabled={!editingSalary[member.id]}
+                            >
+                              Save
+                            </Button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                     <p className="text-center text-muted-foreground py-4">No staff members to manage.</p>
+                  )}
+               </div>
+            </CardContent>
+          </Card>
         </TabsContent>
         <TabsContent value="backup">
           <Card>
             <CardHeader>
               <CardTitle>Backup &amp; Restore</CardTitle>
-              <CardDescription>Export all your application data to a file, or restore it from a backup. (Not available with Firebase)</CardDescription>
+              <CardDescription>Export all your application data to a file, or restore it from a backup.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                <div className="flex items-center justify-between p-4 border rounded-lg">
@@ -529,7 +638,7 @@ export default function SettingsPage() {
                   <h3 className="font-semibold">Backup Data</h3>
                   <p className="text-sm text-muted-foreground">Download a JSON file containing all your data.</p>
                 </div>
-                <Button disabled>
+                <Button onClick={handleBackup}>
                   <HardDriveDownload className="mr-2 h-4 w-4" />
                   Backup Now
                 </Button>
@@ -539,10 +648,17 @@ export default function SettingsPage() {
                   <h3 className="font-semibold">Restore Data</h3>
                   <p className="text-sm text-muted-foreground">Upload a JSON backup file to restore your application state.</p>
                 </div>
-                <Button variant="outline" disabled>
+                <Button variant="outline" onClick={() => restoreInputRef.current?.click()}>
                    <HardDriveUpload className="mr-2 h-4 w-4" />
                   Restore from File
                 </Button>
+                <Input 
+                  type="file" 
+                  className="hidden" 
+                  ref={restoreInputRef} 
+                  accept=".json"
+                  onChange={handleRestore}
+                />
               </div>
             </CardContent>
           </Card>

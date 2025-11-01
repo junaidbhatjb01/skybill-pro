@@ -14,10 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { useAuth, useFirestore } from '@/firebase';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
-
+import { useData } from '@/context/DataContext';
 
 const signupSchema = z.object({
   agencyName: z.string().min(1, { message: 'Agency name is required.' }),
@@ -30,8 +27,7 @@ type SignupFormValues = z.infer<typeof signupSchema>;
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const auth = useAuth();
-  const firestore = useFirestore();
+  const { addUser, login } = useData();
 
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
@@ -44,42 +40,26 @@ export default function SignupPage() {
 
   const onSubmit = async (values: SignupFormValues) => {
     try {
-      // 1. Create the Firebase Auth user
-      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      const user = userCredential.user;
-
-      // 2. Update the user's profile
-      await updateProfile(user, { displayName: values.agencyName });
-
-      // 3. Create Firestore documents
-      const agencyDocRef = doc(firestore, 'agencies', user.uid);
-      const staffDocRef = doc(firestore, `agencies/${user.uid}/staff_accounts`, user.uid);
-
-      // Use Promise.all to ensure both writes complete before proceeding
-      await Promise.all([
-        setDoc(agencyDocRef, {
-          id: user.uid,
-          name: values.agencyName,
-          email: values.email,
-          companyName: values.agencyName,
-          createdAt: serverTimestamp(),
-        }, { merge: true }),
-        setDoc(staffDocRef, {
-          id: user.uid,
-          agencyId: user.uid,
-          email: values.email,
-          role: 'admin',
-          name: values.agencyName,
-          createdAt: serverTimestamp(),
-        }, {})
-      ]);
-
-      toast({
-        title: 'Account Created',
-        description: 'Your agency has been registered successfully. Welcome!',
+      addUser({
+        name: values.agencyName,
+        email: values.email,
+        password: values.password,
+        role: 'admin',
       });
+
+      // Automatically log in the new user
+      const loggedInUser = login(values.email, values.password);
       
-      router.push('/dashboard');
+      if (loggedInUser) {
+        toast({
+          title: 'Account Created',
+          description: 'Your agency has been registered successfully. Welcome!',
+        });
+        router.push('/dashboard');
+      } else {
+         throw new Error('Failed to log in after signup.');
+      }
+
     } catch (error: any) {
       toast({
         variant: 'destructive',

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { PageHeader } from '@/components/page-header';
@@ -13,7 +14,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Eye, Loader2, Edit, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useAuth, useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
+import { useData } from '@/context/DataContext';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -34,41 +35,19 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { useToast } from '@/hooks/use-toast';
-import { collection, doc } from 'firebase/firestore';
-import { deleteDocumentNonBlocking } from '@/firebase';
 
 export default function AirfarePage() {
-  const firestore = useFirestore();
-  const { user } = useAuth();
+  const { tickets, deleteTicket, isLoading, currentUser } = useData();
   const { toast } = useToast();
 
-  const ticketsQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, `agencies/${user.uid}/air_tickets`);
-  }, [firestore, user]);
-
-  const { data: tickets, isLoading } = useCollection(ticketsQuery);
-  
-  const staffQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    // Assuming staff role is stored in a document keyed by user's UID
-    // This might need adjustment based on your actual data structure.
-    // For example, if you have a single document for the user profile:
-    return doc(firestore, `agencies/${user.uid}`);
-  }, [firestore, user]);
-  const { data: agencyUser } = useDoc(staffQuery);
-  const currentUserIsAdmin = agencyUser?.role === 'admin';
-
-
   const handleDelete = (id: string) => {
-    if (!user) return;
-    const ticketDoc = doc(firestore, `agencies/${user.uid}/air_tickets`, id);
-    deleteDocumentNonBlocking(ticketDoc);
+    deleteTicket(id);
     toast({
       title: 'Ticket Deleted',
       description: 'The ticket has been removed from your inventory.',
     });
   }
+  const currentUserIsAdmin = currentUser?.role === 'admin';
 
   return (
     <div>
@@ -104,7 +83,7 @@ export default function AirfarePage() {
                     <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
                   </TableCell>
                 </TableRow>
-              ) : tickets && tickets.length > 0 ? (
+              ) : tickets.length > 0 ? (
                 tickets.map((ticket) => (
                   <TableRow key={ticket.id}>
                     <TableCell>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { PageHeader } from '@/components/page-header';
@@ -13,7 +14,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Loader2, Edit, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useAuth, useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
+import { useData } from '@/context/DataContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,31 +34,15 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
-import { collection, doc } from 'firebase/firestore';
-import { deleteDocumentNonBlocking } from '@/firebase';
 
 export default function GoodsPage() {
-  const firestore = useFirestore();
-  const { user } = useAuth();
+  const { goods: inventory, deleteGood, isLoading, currentUser } = useData();
   const { toast } = useToast();
 
-  const goodsQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, `agencies/${user.uid}/goods`);
-  }, [firestore, user]);
-  const { data: inventory, isLoading } = useCollection(goodsQuery);
-
-  const staffQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return doc(firestore, `agencies/${user.uid}`);
-  }, [firestore, user]);
-  const { data: agencyUser } = useDoc(staffQuery);
-  const currentUserIsAdmin = agencyUser?.role === 'admin';
+  const currentUserIsAdmin = currentUser?.role === 'admin';
 
   const handleDelete = (id: string, name: string) => {
-    if (!user) return;
-    const itemDoc = doc(firestore, `agencies/${user.uid}/goods`, id);
-    deleteDocumentNonBlocking(itemDoc);
+    deleteGood(id);
     toast({
       title: "Item Deleted",
       description: `${name} has been removed from goods.`,
@@ -96,7 +81,7 @@ export default function GoodsPage() {
                      <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
                   </TableCell>
                 </TableRow>
-              ) : inventory && inventory.length > 0 ? (
+              ) : inventory.length > 0 ? (
                 inventory.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>{item.name}</TableCell>

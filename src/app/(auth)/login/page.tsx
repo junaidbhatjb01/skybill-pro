@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -5,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useState } from 'react';
 
 import { AppLogo } from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
@@ -13,8 +15,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { useData } from '@/context/DataContext';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -26,7 +27,8 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const auth = useAuth();
+  const { login } = useData();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -36,23 +38,29 @@ export default function LoginPage() {
     },
   });
 
-  const onSubmit = async (values: LoginFormValues) => {
+  const onSubmit = (values: LoginFormValues) => {
+    setIsSubmitting(true);
     form.clearErrors();
-    try {
-        const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+    
+    // Simulate network delay
+    setTimeout(() => {
+      const user = login(values.email, values.password);
+      if (user) {
         toast({
-            title: 'Login Successful',
-            description: `Welcome back, ${userCredential.user.displayName || userCredential.user.email}!`,
+          title: 'Login Successful',
+          description: `Welcome back, ${user.name}!`,
         });
         router.push('/dashboard');
-    } catch (error: any) {
+      } else {
         toast({
-            variant: 'destructive',
-            title: 'Login Failed',
-            description: error.message || 'Invalid email or password.',
+          variant: 'destructive',
+          title: 'Login Failed',
+          description: 'Invalid email or password.',
         });
         form.setError('root', { message: 'Invalid credentials' });
-    }
+        setIsSubmitting(false);
+      }
+    }, 1000);
   };
 
   return (
@@ -99,8 +107,8 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Login
               </Button>
             </form>

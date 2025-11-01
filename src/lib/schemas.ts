@@ -1,11 +1,11 @@
+
 import { z } from 'zod';
-import { Timestamp } from 'firebase/firestore';
 
 export const flightBookingSchema = z.object({
   departureCity: z.string().min(1, 'Departure city is required.'),
   arrivalCity: z.string().min(1, 'Arrival city is required.'),
-  departureDate: z.union([z.date(), z.custom<Timestamp>()]).refine(val => val !== null, { message: 'Departure date is required.' }),
-  returnDate: z.union([z.date(), z.custom<Timestamp>()]).optional().nullable(),
+  departureDate: z.date({ required_error: 'Departure date is required.'}),
+  returnDate: z.date().optional().nullable(),
   numberOfPassengers: z.coerce.number().int().min(1, 'At least one passenger is required.'),
   cabinClass: z.enum(['economy', 'business', 'first']),
 });
@@ -38,7 +38,7 @@ export type CustomerFormValues = z.infer<typeof customerSchema>;
 export const seriesTicketSchema = z.object({
   airline: z.string().min(1, 'Airline is required.'),
   ticketNumber: z.string().min(1, 'Ticket number is required.'),
-  purchaseDate: z.union([z.date(), z.custom<Timestamp>()]).refine(val => val !== null, { message: 'Purchase date is required.' }),
+  purchaseDate: z.date({ required_error: 'Purchase date is required.' }),
   costPrice: z.coerce.number().min(0, 'Cost price must be non-negative.'),
   markup: z.coerce.number().min(0, 'Markup must be non-negative.').optional().default(0),
   sellingPrice: z.coerce.number().min(0, 'Selling price must be non-negative.'),
@@ -61,8 +61,8 @@ export const invoiceItemSchema = z.object({
 
 export const invoiceSchema = z.object({
   customer: z.string().min(1, 'Customer is required.'),
-  invoiceDate: z.union([z.date(), z.custom<Timestamp>()]).refine(val => val !== null, { message: 'Invoice date is required.' }),
-  dueDate: z.union([z.date(), z.custom<Timestamp>()]).optional(),
+  invoiceDate: z.date({ required_error: 'Invoice date is required.' }),
+  dueDate: z.date().optional(),
   gstNumber: z.string().optional(),
   items: z.array(invoiceItemSchema).min(1, 'At least one item is required.'),
   status: z.enum(['draft', 'sent', 'paid', 'partially-paid', 'overdue']),
@@ -89,7 +89,6 @@ export const agencySettingsSchema = z.object({
   qrCodeImage: z.string().optional(),
   theme: z.enum(['forest', 'ocean', 'sunset', 'midnight']).default('forest').optional(),
   template: z.enum(['modern', 'classic', 'creative']).default('modern').optional(),
-  role: z.string().optional(), // Added role for agency document
 });
 
 export type AgencySettingsFormValues = z.infer<typeof agencySettingsSchema>;
@@ -105,6 +104,7 @@ export const inventoryItemSchema = z.object({
 export type InventoryItemFormValues = z.infer<typeof inventoryItemSchema>;
 
 export const bookingSchema = z.object({
+  id: z.string(),
   ticketId: z.string(),
   passengers: z.array(passengerDetailsSchema),
   searchData: flightBookingSchema.pick({
@@ -112,7 +112,7 @@ export const bookingSchema = z.object({
     arrivalCity: true,
     departureDate: true,
   }),
-  bookingDate: z.custom<Timestamp>(),
+  bookingDate: z.date(),
 });
 
 export type BookingFormValues = z.infer<typeof bookingSchema>;
@@ -126,21 +126,22 @@ export const staffSchema = z.object({
 });
 
 export type StaffFormValues = z.infer<typeof staffSchema>;
+
 export type StoredUser = StaffFormValues & { id: string };
 
 export const expenseSchema = z.object({
   description: z.string().min(1, 'Description is required.'),
   amount: z.coerce.number().min(0.01, 'Amount must be greater than zero.'),
   category: z.enum(['office', 'salary', 'utilities', 'travel', 'other']),
-  expenseDate: z.union([z.date(), z.custom<Timestamp>()]).refine(val => val !== null, { message: 'Expense date is required.' }),
+  expenseDate: z.date({ required_error: 'Expense date is required.' }),
 });
 
 export type ExpenseFormValues = z.infer<typeof expenseSchema>;
 
-// Stored types (with ID and Timestamps)
+// Stored types (with ID)
 export type StoredCustomer = CustomerFormValues & { id: string };
-export type StoredSeriesTicket = SeriesTicketFormValues & { id: string; createdAt: Timestamp; updatedAt: Timestamp; };
-export type StoredInvoice = InvoiceFormValues & { id: string, invoiceDate: Timestamp; dueDate?: Timestamp; };
+export type StoredSeriesTicket = SeriesTicketFormValues & { id: string; createdAt: Date };
+export type StoredInvoice = InvoiceFormValues & { id: string };
 export type StoredInventoryItem = InventoryItemFormValues & { id: string };
-export type StoredBooking = BookingFormValues & { id: string; };
+export type StoredBooking = BookingFormValues;
 export type StoredExpense = ExpenseFormValues & { id: string };

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -14,34 +15,17 @@ import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
-import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { useMemo } from 'react';
+import { useData } from '@/context/DataContext';
 
 export default function InvoiceDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user } = useAuth();
-  const agencyId = user?.uid;
+  const { invoices, settings } = useData();
   const id = params.id as string;
-  
-  const invoiceRef = useMemoFirebase(() => {
-    if (!agencyId || !id) return null;
-    return doc(firestore, `agencies/${agencyId}/invoices/${id}`);
-  }, [firestore, agencyId, id]);
+  const invoice = invoices.find((inv) => inv.id === id);
 
-  const { data: invoice, isLoading } = useDoc(invoiceRef);
-  
-  const settingsRef = useMemoFirebase(() => {
-    if (!agencyId) return null;
-    return doc(firestore, `agencies/${agencyId}`);
-  }, [firestore, agencyId]);
-  const { data: settings } = useDoc(settingsRef);
-
-
-  if (isLoading || !invoice) {
+  if (!invoice) {
     return (
       <div className="print-container">
         <PageHeader title="Loading Invoice..." description="Please wait a moment." />
@@ -151,12 +135,12 @@ export default function InvoiceDetailPage() {
            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 text-left">
             <div>
                 <p className="text-sm text-muted-foreground">Invoice Date</p>
-                <p className="font-medium">{invoice.invoiceDate.toDate().toLocaleDateString()}</p>
+                <p className="font-medium">{new Date(invoice.invoiceDate).toLocaleDateString()}</p>
             </div>
             {invoice.dueDate &&
               <div>
                   <p className="text-sm text-muted-foreground">Due Date</p>
-                  <p className="font-medium">{invoice.dueDate.toDate().toLocaleDateString()}</p>
+                  <p className="font-medium">{new Date(invoice.dueDate).toLocaleDateString()}</p>
               </div>
             }
             <div className="sm:text-left">
@@ -271,8 +255,8 @@ export default function InvoiceDetailPage() {
                 <p className="text-muted-foreground">#{getInvoiceNumber(invoice.id)}</p>
             </div>
             <div className="text-right">
-                <p><strong>Date:</strong> {invoice.invoiceDate.toDate().toLocaleDateString()}</p>
-                {invoice.dueDate && <p><strong>Due:</strong> {invoice.dueDate.toDate().toLocaleDateString()}</p>}
+                <p><strong>Date:</strong> {new Date(invoice.invoiceDate).toLocaleDateString()}</p>
+                {invoice.dueDate && <p><strong>Due:</strong> {new Date(invoice.dueDate).toLocaleDateString()}</p>}
             </div>
         </div>
         <div className="mb-8">
@@ -344,12 +328,12 @@ export default function InvoiceDetailPage() {
                 </div>
                 <div>
                     <p className="text-sm text-muted-foreground">Date</p>
-                    <p className="font-medium">{invoice.invoiceDate.toDate().toLocaleDateString()}</p>
+                    <p className="font-medium">{new Date(invoice.invoiceDate).toLocaleDateString()}</p>
                 </div>
                 {invoice.dueDate && 
                     <div>
                         <p className="text-sm text-muted-foreground">Due Date</p>
-                        <p className="font-medium">{invoice.dueDate.toDate().toLocaleDateString()}</p>
+                        <p className="font-medium">{new Date(invoice.dueDate).toLocaleDateString()}</p>
                     </div>
                 }
             </div>

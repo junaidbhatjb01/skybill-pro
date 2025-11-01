@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -6,12 +7,11 @@ import { CalendarIcon, Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { useEffect } from 'react';
-import { collection, serverTimestamp } from 'firebase/firestore';
 
-import { invoiceSchema, type InvoiceFormValues } from '@/lib/schemas';
+import { invoiceSchema, type InvoiceFormValues, type InvoiceItemFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useAuth, useCollection, useFirestore, addDocumentNonBlocking, useMemoFirebase } from '@/firebase';
+import { useData } from '@/context/DataContext';
 
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,14 +26,7 @@ import { Separator } from '@/components/ui/separator';
 export default function CreateInvoicePage() {
   const router = useRouter();
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user } = useAuth();
-  
-  const goodsQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, `agencies/${user.uid}/goods`);
-  }, [firestore, user]);
-  const { data: inventory } = useCollection(goodsQuery);
+  const { addInvoice, goods: inventory } = useData();
   
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema),
@@ -77,16 +70,7 @@ export default function CreateInvoicePage() {
 
 
   const onSubmit = (values: InvoiceFormValues) => {
-    if (!user) {
-        toast({ variant: 'destructive', title: 'Authentication Error', description: 'You must be logged in to create an invoice.' });
-        return;
-    }
-    const invoicesCollection = collection(firestore, `agencies/${user.uid}/invoices`);
-    addDocumentNonBlocking(invoicesCollection, {
-        ...values,
-        agencyId: user.uid,
-        createdAt: serverTimestamp(),
-    });
+    addInvoice(values);
     toast({
       title: 'Invoice Created',
       description: `Successfully created invoice for ${values.customer}.`,
@@ -204,7 +188,7 @@ export default function CreateInvoicePage() {
                           </FormControl>
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                          <Calendar mode="single" selected={field.value as Date} onSelect={field.onChange} initialFocus />
                         </PopoverContent>
                       </Popover>
                       <FormMessage />
@@ -232,9 +216,9 @@ export default function CreateInvoicePage() {
                         <PopoverContent className="w-auto p-0" align="start">
                           <Calendar
                             mode="single"
-                            selected={field.value}
+                            selected={field.value as Date}
                             onSelect={field.onChange}
-                            disabled={(date) => date < form.getValues('invoiceDate')}
+                            disabled={(date) => date < (form.getValues('invoiceDate') as Date)}
                             initialFocus
                           />
                         </PopoverContent>

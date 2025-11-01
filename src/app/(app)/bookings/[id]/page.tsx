@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -11,34 +12,17 @@ import { format } from 'date-fns';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { useMemo } from 'react';
+import { useData } from '@/context/DataContext';
 
 export default function BookingDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user } = useAuth();
+  const { bookings, tickets, isLoading } = useData();
 
   const id = params.id as string;
-  const agencyId = user?.uid;
-
-  const bookingRef = useMemoFirebase(() => {
-    if (!agencyId || !id) return null;
-    return doc(firestore, `agencies/${agencyId}/bookings/${id}`);
-  }, [firestore, agencyId, id]);
-
-  const { data: booking, isLoading } = useDoc(bookingRef);
-
-  // We need to fetch the ticket separately
-  const ticketRef = useMemoFirebase(() => {
-    if (!booking?.ticketId || !agencyId) return null;
-    return doc(firestore, `agencies/${agencyId}/air_tickets/${booking.ticketId}`);
-  }, [firestore, agencyId, booking?.ticketId]);
-
-  const { data: ticket } = useDoc(ticketRef);
+  const booking = bookings.find((b) => b.id === id);
+  const ticket = booking ? tickets.find(t => t.id === booking.ticketId) : null;
 
 
   if (isLoading || !booking || !ticket) {
@@ -180,7 +164,7 @@ export default function BookingDetailPage() {
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                     <div>
                     <p className="text-sm text-muted-foreground">Date</p>
-                    <p className="font-semibold">{format(new Date(searchData.departureDate.seconds * 1000), 'PPP')}</p>
+                    <p className="font-semibold">{format(new Date(searchData.departureDate), 'PPP')}</p>
                     </div>
                     <div>
                     <p className="text-sm text-muted-foreground">Passengers</p>

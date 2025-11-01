@@ -1,3 +1,4 @@
+
 'use client';
 
 import { PageHeader } from '@/components/page-header';
@@ -13,7 +14,7 @@ import {
 } from '@/components/ui/table';
 import { PlusCircle, MoreVertical, Loader2, Edit, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useAuth, useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
+import { useData } from '@/context/DataContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,33 +34,15 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
-import { collection, doc } from 'firebase/firestore';
-import { deleteDocumentNonBlocking } from '@/firebase';
 
 export default function CustomersPage() {
-  const firestore = useFirestore();
-  const { user } = useAuth();
+  const { customers, deleteCustomer, isLoading, currentUser } = useData();
   const { toast } = useToast();
-
-  const customersQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, `agencies/${user.uid}/customers`);
-  }, [firestore, user]);
-
-  const { data: customers, isLoading } = useCollection(customersQuery);
-
-  const staffQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return doc(firestore, `agencies/${user.uid}`);
-  }, [firestore, user]);
-  const { data: agencyUser } = useDoc(staffQuery);
-  const currentUserIsAdmin = agencyUser?.role === 'admin';
+  const currentUserIsAdmin = currentUser?.role === 'admin';
 
 
   const handleDelete = (id: string, name: string) => {
-    if (!user) return;
-    const customerDoc = doc(firestore, `agencies/${user.uid}/customers`, id);
-    deleteDocumentNonBlocking(customerDoc);
+    deleteCustomer(id);
     toast({
       title: "Customer Deleted",
       description: `${name} has been removed from your customer list.`,
@@ -98,7 +81,7 @@ export default function CustomersPage() {
                      <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
                   </TableCell>
                 </TableRow>
-              ) : customers && customers.length > 0 ? (
+              ) : customers.length > 0 ? (
                 customers.map((customer) => (
                   <TableRow key={customer.id}>
                     <TableCell>{customer.name}</TableCell>

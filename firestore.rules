@@ -1,41 +1,9 @@
 
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Agencies can be created by any signed-in user, as long as the
-    // document ID matches their user ID.
-    // They can only be read, updated, or deleted by their owner.
-    match /agencies/{agencyId} {
-      allow get, update, delete: if request.auth != null && request.auth.uid == agencyId;
-      allow create: if request.auth != null && request.resource.data.id == request.auth.uid;
-      
-      // Agency owners can read and write to all their subcollections.
-      match /staff_accounts/{staffAccountId} {
-        allow read, write: if request.auth != null && request.auth.uid == agencyId;
-      }
-      match /customers/{customerId} {
-        allow read, write: if request.auth != null && request.auth.uid == agencyId;
-      }
-      match /invoices/{invoiceId} {
-        allow read, write: if request.auth != null && request.auth.uid == agencyId;
-      }
-      match /air_tickets/{airTicketId} {
-        allow read, write: if request.auth != null && request.auth.uid == agencyId;
-      }
-      match /reports/{reportId} {
-        allow read, write: if request.auth != null && request.auth.uid == agencyId;
-      }
-      match /bookings/{bookingId} {
-        allow read, write: if request.auth != null && request.auth.uid == agencyId;
-      }
-      match /expenses/{expenseId} {
-        allow read, write: if request.auth != null && request.auth.uid == agencyId;
-      }
-      match /goods/{goodId} {
-        allow read, write: if request.auth != null && request.auth.uid == agencyId;
-      }
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
