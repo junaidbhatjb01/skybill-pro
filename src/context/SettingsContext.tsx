@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
@@ -5,7 +6,7 @@ import { AgencySettingsFormValues } from '@/lib/schemas';
 
 interface SettingsContextType {
   settings: AgencySettingsFormValues;
-  setSettings: (settings: AgencySettingsFormValues) => void;
+  setSettings: React.Dispatch<React.SetStateAction<AgencySettingsFormValues>>;
   backupData: () => void;
   restoreData: (file: File) => Promise<void>;
 }
@@ -31,6 +32,7 @@ const LOCAL_STORAGE_KEYS = [
   'skybill_goods',
   'skybill_invoices',
   'skybill_bookings',
+  'skybill_users',
 ];
 
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {

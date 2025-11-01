@@ -4,11 +4,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Loader2, PlusCircle, Upload, HardDriveDownload, HardDriveUpload, MoreVertical, UserPlus } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 import { agencySettingsSchema, type AgencySettingsFormValues, staffSchema, type StaffFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { useSettings } from '@/context/SettingsContext';
+import { useUsers, type StoredUser } from '@/context/UserContext';
+
 
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -37,20 +39,17 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-type UserData = {
-    id: string;
-    name: string;
-    email: string;
-    role: 'admin' | 'staff';
-};
-
 export default function SettingsPage() {
   const { toast } = useToast();
   const { settings, setSettings, backupData, restoreData } = useSettings();
+  const { users, addUser, isLoading: isUsersLoading } = useUsers();
 
-  const [staff, setStaff] = useState<UserData[]>([]);
-  const [isStaffLoading, setIsStaffLoading] = useState(false);
+  const [staff, setStaff] = useState<StoredUser[]>([]);
   const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
+
+  useEffect(() => {
+    setStaff(users.filter(u => u.role !== 'admin'));
+  }, [users]);
 
   const restoreInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -84,15 +83,7 @@ export default function SettingsPage() {
   };
 
   const onStaffSubmit = async (values: StaffFormValues) => {
-    
-    const newStaffMember: UserData = {
-        id: crypto.randomUUID(),
-        name: values.name,
-        email: values.email,
-        role: values.role
-    };
-
-    setStaff(prev => [...prev, newStaffMember]);
+    addUser(values);
       
     toast({
         title: "Staff Added",
@@ -377,7 +368,7 @@ export default function SettingsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                   {isStaffLoading ? (
+                   {isUsersLoading ? (
                     <TableRow>
                       <TableCell colSpan={4} className="h-24 text-center">
                         <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />

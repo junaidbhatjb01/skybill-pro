@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -25,6 +26,7 @@ import {
   ChevronDown,
   Package,
   Briefcase,
+  Loader2,
 } from 'lucide-react';
 import { AppLogo } from '@/components/app-logo';
 import { usePathname, useRouter } from 'next/navigation';
@@ -45,6 +47,8 @@ import { CustomerProvider } from '@/context/CustomerContext';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { InventoryProvider } from '@/context/InventoryContext';
 import { BookingProvider } from '@/context/BookingContext';
+import { UserProvider, useUsers } from '@/context/UserContext';
+import { useEffect } from 'react';
 
 const navItems = [
   { href: '/dashboard', icon: Home, label: 'Dashboard' },
@@ -80,18 +84,34 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const { currentUser, logout, isLoading } = useUsers();
   
-  // Mock user for layout purposes
+  useEffect(() => {
+    if (!isLoading && !currentUser) {
+      router.push('/login');
+    }
+  }, [currentUser, isLoading, router]);
+
+
+  const handleLogout = () => {
+    logout();
+    router.push('/login');
+  }
+
+  if (isLoading || !currentUser) {
+    return (
+        <div className="flex h-screen items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
+  }
+
   const user = {
-    displayName: 'Agency Admin',
-    email: 'admin@example.com',
+    displayName: currentUser.name,
+    email: currentUser.email,
     photoURL: 'https://picsum.photos/seed/1/100/100',
   };
 
-  const handleLogout = () => {
-    // In a real app, this would clear the session/token
-    router.push('/login');
-  }
 
   return (
     <SettingsProvider>
@@ -185,6 +205,8 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <AppLayoutContent>{children}</AppLayoutContent>
+    <UserProvider>
+        <AppLayoutContent>{children}</AppLayoutContent>
+    </UserProvider>
   )
 }
